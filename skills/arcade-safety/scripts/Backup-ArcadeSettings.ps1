@@ -3,7 +3,7 @@
   Copies small settings files from emulator and lighting folders to a dated, checked backup.
 .DESCRIPTION
   Reads the folders you list and writes only to the backup folder. Skips games and
-  other big files. High scores and save files are included for the file types below.
+  other big files. Score files often have no extension, so use -AllTypes for those folders.
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File Backup-ArcadeSettings.ps1 -Folder "D:\Emulators\MAME|C:\LEDBlinky" -BackupRoot "P:\Arcade-Backups"
 #>
@@ -12,6 +12,9 @@ param(
     [Parameter(Mandatory = $true)][string[]]$Folder,
     [string]$BackupRoot = $env:ARCADE_BACKUP_ROOT,
     [string]$Extension = '.ini|.cfg|.xml|.json|.opt|.conf|.config|.lay|.ipc|.hi|.nv|.srm|.sav',
+    # Copy every file type. Use it for score and save folders only, such as MAME's nvram,
+    # where many files have no extension.
+    [switch]$AllTypes,
     [int]$MaxFileMB = 5,
     [int]$Keep = 5
 )
@@ -32,7 +35,7 @@ try {
             # The number keeps two folders with the same name apart.
             $label = '{0:D2}_{1}' -f $number, [IO.Path]::GetFileName($source)
             foreach ($file in Get-ChildItem -LiteralPath $source -Recurse -File) {
-                if ($wanted -notcontains $file.Extension) { continue }
+                if (-not $AllTypes -and $wanted -notcontains $file.Extension) { continue }
                 if ($file.Length -gt ($MaxFileMB * 1MB)) { continue }
                 [pscustomobject]@{
                     FullName = $file.FullName; Length = $file.Length
@@ -42,7 +45,7 @@ try {
         })
     # Each set of folders has its own history, so one set never pushes out another.
     $sha = [Security.Cryptography.SHA256]::Create()
-    $key = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes((($sources | ForEach-Object { $_.ToLowerInvariant() }) -join '|')))).Replace('-', '').Substring(0, 8)
+    $key = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes((($sources | ForEach-Object { $_.ToLowerInvariant() }) -join '|') + $AllTypes))).Replace('-', '').Substring(0, 8)
     $result = New-VerifiedBackup $items (Join-Path $BackupRoot 'Settings') "Settings-$key" $Keep
     [IO.File]::WriteAllText((Join-Path $result.Folder 'WHERE-THESE-CAME-FROM.txt'),
         ((@(for ($i = 0; $i -lt $sources.Count; $i++) { '{0:D2} = {1}' -f ($i + 1), $sources[$i] }) -join "`r`n") + "`r`n"))

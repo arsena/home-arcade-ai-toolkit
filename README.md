@@ -6,7 +6,7 @@ Your arcade took a lot of money, time or love to set up. This toolkit teaches an
 
 It is written first for **Extreme Home Arcades (EHA) Omega** systems, and also fits other Windows arcades that run **LaunchBox / Big Box**. It works with any agent that can read files and run commands, including Claude, Codex, Gemini CLI, Cursor and GitHub Copilot.
 
-> **Status: early version.** The scripts pass their automated tests on practice files. They have not yet been run on a real arcade. Start with the read-only checkup.
+> **Status: early version.** The scripts pass their automated tests on Windows with practice files. They have not yet been run on a real arcade. Start with the read-only checkup.
 
 ## What it can help with
 
@@ -21,9 +21,14 @@ It is written first for **Extreme Home Arcades (EHA) Omega** systems, and also f
 | [arcade-game-fix](skills/arcade-game-fix/SKILL.md) | "This one game goes to a black screen." |
 | [arcade-collections](skills/arcade-collections/SKILL.md) | "Make a party games list next to Favorites." |
 | [arcade-upgrade](skills/arcade-upgrade/SKILL.md) | "Should I update my graphics driver?" |
+| [arcade-party-night](skills/arcade-party-night/SKILL.md) | "Friends are coming Saturday. Get the arcade ready." |
+| [arcade-player-order](skills/arcade-player-order/SKILL.md) | "Player 1 and 2 swapped after a restart." |
+| [arcade-light-guns](skills/arcade-light-guns/SKILL.md) | "My second gun aims too far left." |
+| [arcade-bezels](skills/arcade-bezels/SKILL.md) | "The border covers part of the game." |
+| [arcade-high-scores](skills/arcade-high-scores/SKILL.md) | "Back up our scores and make a leaderboard." |
 | [arcade-safety](skills/arcade-safety/SKILL.md) | The rules and scripts all the others rely on. |
 
-Each skill includes what happened when a real machine had that problem, including what was never proven.
+Skills that grew out of a real repair include a "Seen in practice" section, which also says what was never proven. The newer ones come from documentation and owners' reports, and say so.
 
 ## How it protects your machine
 

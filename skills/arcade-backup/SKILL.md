@@ -30,8 +30,9 @@ Only layers 3 and 4 help if a drive dies. If a layer is missing, say what the ow
 
 1. Find the emulators this machine really uses. Don't assume. Look at `LaunchBox\Data\Emulators.xml`, read-only.
 2. Run `Backup-ArcadeSettings.ps1` with those folders, separated by `|`. Add the lighting folder.
-3. It copies common settings and score file types up to 5 MB. Tell the owner that anything else, such as large save files and memory cards, is not included.
-4. On an EHA machine, also ask the owner to run **Backup Omega Content** in LaunchBox.
+3. For high scores, make a second run on the score folders with `-AllTypes`, because many score files have no extension. See `arcade-high-scores`.
+4. It copies files up to 5 MB, and without `-AllTypes` only common settings types. Tell the owner that anything else, such as large save files and memory cards, is not included.
+5. On an EHA machine, also ask the owner to run **Backup Omega Content** in LaunchBox.
 
 ## Layer 3
 

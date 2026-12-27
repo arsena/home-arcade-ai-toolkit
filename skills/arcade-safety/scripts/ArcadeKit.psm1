@@ -407,4 +407,22 @@ function Complete-ArcadeChangeRecord {
     return $result
 }
 
+function Compare-ArcadeDevice {
+    # Says what was unplugged, added or moved to another port between two device lists.
+    param([object[]]$Before, [object[]]$Now)
+    $gone = @($Before | Where-Object { $_ -and @($Now | ForEach-Object { $_.id }) -notcontains $_.id })
+    $added = @($Now | Where-Object { $_ -and @($Before | ForEach-Object { $_.id }) -notcontains $_.id })
+    foreach ($old in $gone) {
+        # The middle part of an ID is the model. The last part changes with the port.
+        $model = ($old.id -split '\\')[1]
+        $match = $added | Where-Object { ($_.id -split '\\')[1] -eq $model } | Select-Object -First 1
+        if ($match) {
+            $added = @($added | Where-Object { $_.id -ne $match.id })
+            "same model, new ID (probably moved to another port): $($old.name) $($old.id) -> $($match.id)"
+        }
+        else { "no longer connected: $($old.name) $($old.id)" }
+    }
+    foreach ($new in $added) { "newly connected: $($new.name) $($new.id)" }
+}
+
 Export-ModuleMember -Function *

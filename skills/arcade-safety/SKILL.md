@@ -56,6 +56,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<this skill>\scripts\Get-Ar
 | Script | What it does | Changes the machine? |
 |---|---|---|
 | `Get-ArcadeReport.ps1` | Windows, drives, screens, crashes, damaged files, backups | No |
+| `Get-ArcadeDevice.ps1` | Controllers, guns and button boards, and what changed since the last saved list | No. `-Save` writes to the backup folder |
 | `Test-LaunchBoxData.ps1` | Finds blank or damaged LaunchBox files | No |
 | `Backup-LaunchBoxData.ps1` | Checked, dated copy of menus, playlists and settings | Writes to the backup folder only |
 | `Backup-ArcadeSettings.ps1` | Checked copy of emulator and lighting settings | Writes to the backup folder only |

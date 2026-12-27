@@ -16,6 +16,11 @@ Then read the one skill that fits:
 | Buttons or button lights fixed | `skills/arcade-controls/SKILL.md` |
 | One broken game fixed | `skills/arcade-game-fix/SKILL.md` |
 | A new playlist or category | `skills/arcade-collections/SKILL.md` |
+| To get ready for guests | `skills/arcade-party-night/SKILL.md` |
+| Players or controllers in the right order | `skills/arcade-player-order/SKILL.md` |
+| Light guns set up or aimed | `skills/arcade-light-guns/SKILL.md` |
+| Bezels, borders or picture shape fixed | `skills/arcade-bezels/SKILL.md` |
+| High scores saved, restored or compared | `skills/arcade-high-scores/SKILL.md` |
 | To update, install, add or replace something | `skills/arcade-upgrade/SKILL.md` |
 
 If none fits, follow `arcade-safety` alone, and tell the owner that no skill covers it.

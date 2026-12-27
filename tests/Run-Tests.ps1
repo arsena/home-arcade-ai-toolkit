@@ -16,8 +16,9 @@ function Run([string]$Name, [string[]]$Arguments) {
     $all += @('-File', (Join-Path $scripts $Name)) + $Arguments
     $script:out = (& $engine @all 2>&1 | Out-String); $script:code = $LASTEXITCODE
 }
+$script:clock = [Diagnostics.Stopwatch]::StartNew()
 function Check([string]$What, [bool]$Ok) {
-    if ($Ok) { $script:passed++; "ok    $What" }
+    if ($Ok) { $script:passed++; "ok    $What ($([int]$clock.Elapsed.TotalSeconds)s)" }
     else { $script:failed++; "FAIL  $What`n      exit $($script:code): $($script:out)" }
 }
 function Put([string]$Path, [string]$Text) {
@@ -98,6 +99,17 @@ try {
     Run 'Undo-ArcadeChange.ps1' @('-ChangeFolder', $c, '-Apply')
     Check 'undoing twice does nothing' ($code -eq 0 -and (Has 'nothing to undo'))
 
+    if ($env:OS -eq 'Windows_NT') {
+        Put $cfg 'first'
+        Run 'Start-ArcadeChange.ps1' @('-BackupRoot', $bak, '-Reason', 'double-click undo', '-Path', $cfg)
+        $undo = Join-Path (ChangeFolder) 'UNDO.cmd'
+        Put $cfg 'second'
+        $script:out = ('no' | & $undo | Out-String)
+        Check 'UNDO.cmd does nothing without YES' ((Text $cfg) -eq 'second' -and (Has 'Nothing was changed'))
+        $script:out = ('YES' | & $undo | Out-String)
+        Check 'UNDO.cmd puts the file back after YES' ((Text $cfg) -eq 'first')
+    }
+
     '-- refusals'
     Run 'Start-ArcadeChange.ps1' @('-BackupRoot', $bak, '-Reason', 'x', '-Path', $data)
     Check 'a whole folder is refused' ($code -eq 1 -and (Has 'is a folder'))
@@ -135,6 +147,27 @@ try {
     Check 'settings are copied and games are not' ($code -eq 0 -and (Has 'checked 1 settings'))
     Run 'Backup-ArcadeSettings.ps1' @('-Folder', $root, '-BackupRoot', $bak)
     Check 'a folder that holds the backups is refused' ($code -eq 1 -and (Has 'copy itself'))
+
+    $nvram = Join-Path $emu 'nvram'; Put (Join-Path (Join-Path $nvram 'game1') 'eeprom') 'scores'
+    Run 'Backup-ArcadeSettings.ps1' @('-Folder', $nvram, '-BackupRoot', $bak)
+    Check 'files with no extension are skipped unless asked for' ($code -eq 1 -and (Has 'nothing to back up'))
+    Run 'Backup-ArcadeSettings.ps1' @('-Folder', $nvram, '-BackupRoot', $bak, '-AllTypes')
+    Check 'score files with no extension are copied with -AllTypes' ($code -eq 0 -and (Has 'checked 1 settings'))
+
+    '-- devices'
+    Import-Module (Join-Path $scripts 'ArcadeKit.psm1') -Force
+    $was = @([pscustomobject]@{ name = 'Stick'; id = 'HID\VID_1&PID_1\7&aa' }, [pscustomobject]@{ name = 'Gun'; id = 'HID\VID_2&PID_2\7&bb' })
+    $now = @([pscustomobject]@{ name = 'Stick'; id = 'HID\VID_1&PID_1\7&cc' }, [pscustomobject]@{ name = 'Pad'; id = 'HID\VID_3&PID_3\7&dd' })
+    $script:out = @(Compare-ArcadeDevice $was $now) -join "`n"
+    Check 'moved, missing and new devices are told apart' ((Has 'new ID .*Stick') -and (Has 'no longer connected: Gun') -and (Has 'newly connected: Pad'))
+    Check 'the same devices show no change' (@(Compare-ArcadeDevice $was $was).Count -eq 0)
+    Check 'an empty list is handled' (@(Compare-ArcadeDevice $was @()).Count -eq 2)
+    if ($env:OS -eq 'Windows_NT') {
+        Run 'Get-ArcadeDevice.ps1' @('-BackupRoot', $bak, '-Save')
+        Run 'Get-ArcadeDevice.ps1' @('-BackupRoot', $bak)
+        Check 'the device list is saved and compared' ($code -eq 0 -and (Has 'no difference'))
+        $script:out
+    }
 
     '-- report'
     Run 'Get-ArcadeReport.ps1' @('-LaunchBox', $lb, '-BackupRoot', $bak)
