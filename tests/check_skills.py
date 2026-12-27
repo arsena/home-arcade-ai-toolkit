@@ -40,6 +40,9 @@ for page in ROOT.rglob("*.md"):
     for link in re.findall(r"\]\(([^)#]+)", text):
         if not re.match(r"https?://|\.\./\.\./archive/", link) and not (page.parent / link).exists():
             errors.append(f"{where}: broken link {link}")
+    for image in re.findall(r'<(?:img|source)[^>]*\b(?:src|srcset)="([^"]+)"', text):
+        if not (page.parent / image).exists():
+            errors.append(f"{where}: missing image {image}")
     for used in re.findall(r"`(arcade-[a-z-]+)`", text):
         if used not in names:
             errors.append(f"{where}: unknown skill {used}")

@@ -1,5 +1,7 @@
 # Roadmap
 
+[Home](../README.md) · [Install](install.md) · [Permissions](permissions.md) · **Roadmap** · [Contributing](../CONTRIBUTING.md)
+
 Ideas for new skills. Nothing here exists yet. The order is a judgment of how useful and how safe each one is, not a survey.
 
 ## Next

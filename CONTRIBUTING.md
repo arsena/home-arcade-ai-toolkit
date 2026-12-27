@@ -1,5 +1,7 @@
 # Contributing
 
+[Home](README.md) · [Install](docs/install.md) · [Permissions](docs/permissions.md) · [Roadmap](docs/roadmap.md) · **Contributing**
+
 The best contributions are real problems from real machines.
 
 ## Share a fix

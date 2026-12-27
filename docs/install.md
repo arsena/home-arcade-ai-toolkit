@@ -1,5 +1,7 @@
 # Installing
 
+[Home](../README.md) · **Install** · [Permissions](permissions.md) · [Roadmap](roadmap.md) · [Contributing](../CONTRIBUTING.md)
+
 ## Simplest: open the folder
 
 Extract the toolkit to a drive you added and open that folder in your agent. `AGENTS.md` tells the agent what to do. Claude Code and Gemini CLI find it through `CLAUDE.md` and `GEMINI.md`. If your agent doesn't pick it up, ask it to read `AGENTS.md`.
