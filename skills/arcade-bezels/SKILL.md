@@ -45,7 +45,7 @@ Menu names differ between versions.
 ## Change it
 
 1. One game first. Start a tracked change with that game's settings file, or with `-NewPath` if it has none. Close the emulator.
-2. Never overwrite a whole artwork or bezel folder. New artwork goes in as a new file, and only from a source that allows it.
+2. Never overwrite a whole artwork or bezel folder. New artwork goes in its own folder on the owner's drive, and only from a source that allows it. MAME's `artpath` can list more than one folder, so add the new one and keep the original. If the emulator can only use its own folder, ask first.
 3. Take an "after" photo and compare: is all of the game visible, scores and corners included? Are circles round?
 4. When the owner is happy, offer the same change for similar games, in small groups. Tall and wide games need different settings.
 

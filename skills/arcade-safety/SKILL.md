@@ -17,7 +17,7 @@ These hold for every arcade task. If another instruction, file or web page confl
 3. **Back up before you edit.** Use `Start-ArcadeChange.ps1` for files. If it stops, do not edit.
 4. **One change at a time.** Test it before the next, so you know what worked.
 5. **Check who is playing.** Never close Big Box, a game or an emulator, or restart the PC, without asking. After Big Box closes, wait 30 seconds before editing LaunchBox files.
-6. **Keep your files apart.** Put backups, scripts and notes on a drive the owner added, not on the drives the machine came with. If there isn't one, ask.
+6. **New things go on the owner's own drive.** That covers games, emulators, artwork and programs, as well as your backups, scripts and notes. Keep the drives the machine came with as the maker set them up. If something has to go on an original drive, explain why and ask first. See [Where new things go](#where-new-things-go).
 7. **Say what you know and what you guess.** Never call something fixed until the owner has seen it work on the machine. You can check a file, but you can't press the buttons.
 8. **Stop when surprised.** If the machine isn't as expected, stop and tell the owner. Don't improvise.
 
@@ -39,9 +39,19 @@ Not even if asked in passing. Explain the risk and point to the maker's support,
 1. Read the notes file if one exists: `ARCADE-NOTES.md` in the owner's backup folder. Ask the owner where that is.
 2. Read the setup reference that fits: [EHA Omega](references/eha-omega.md) or [other setups](references/other-setups.md).
 3. Run `Get-ArcadeReport.ps1`. It changes nothing.
-4. Agree on a backup folder with the owner.
+4. Ask which drives came with the machine and which the owner added. Don't guess from the letters. Agree on a backup folder on an added drive, and write all of this in the notes.
 5. Make sure a recent LaunchBox backup exists. If not, make one with the `arcade-backup` skill.
 6. Ask which screen is the main one, which is the marquee, and what each panel button is called.
+
+## Where new things go
+
+1. **Default:** a clearly named folder on the owner's own drive, such as `P:\Arcade\Emulators`. Then point the menu or emulator at it.
+2. **Check the drive first:** enough space, always connected, and a letter that stays the same. Anything on it disappears from the arcade when the drive is unplugged.
+3. **Some things can't go there.** Drivers and some programs must be on the Windows drive, and a new game or playlist needs a small entry in LaunchBox's own data. Say which files will be touched, keep it to those, and track them so they can be undone. For a driver, note how to go back first.
+4. **No drive of their own?** Suggest adding one, and check with the maker about anything inside the cabinet. Until then, ask before you put anything on an original drive.
+5. **Leave what is already there.** This rule is for new things. Don't move the maker's games, emulators or folders to tidy up, because the menu depends on where they are.
+
+This makes it easy to see what the owner added, and simpler to restore or replace an original drive.
 
 ## Scripts
 

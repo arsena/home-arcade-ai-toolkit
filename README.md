@@ -37,6 +37,7 @@ Skills that grew out of a real repair include a "Seen in practice" section, whic
 - **Every file edit starts with a checked copy.** You get an `UNDO.cmd` to double-click. It shows what it will do and waits for you to type YES.
 - **Undo notices newer changes.** It stops before wiping out something changed later.
 - **Damaged files never replace good backups.**
+- **New things go on your own drive** whenever they can, so the drives your machine came with stay as the maker set them up. If something has to go on an original drive, the agent explains why and asks first.
 - **The scripts refuse** to edit Windows files, whole folders or linked paths, and refuse to edit while Big Box or LaunchBox is open.
 - **It never closes your game.** It asks you to.
 

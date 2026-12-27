@@ -17,7 +17,8 @@ Load `arcade-safety` first. If it isn't available, stay read-only and tell the o
    | Infrared guns, such as Gun4IR, AimTrak and Retro Shooter | Sensor lights fixed around or near the screen |
 
 2. Find the maker's current instructions for that model, and follow them over this page. EHA lists its [supported guns and videos](https://www.extremehomearcades.com/wiki/light-guns).
-3. Never flash a gun's firmware from here. If it's needed, the owner does it with the maker's tool and guide.
+3. If the gun needs its own software, put it on the owner's drive when it allows that. A driver has to go on the Windows drive, so explain that and ask.
+4. Never flash a gun's firmware from here. If it's needed, the owner does it with the maker's tool and guide.
 
 ## One gun, one game
 

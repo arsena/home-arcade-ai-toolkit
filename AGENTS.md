@@ -2,7 +2,7 @@
 
 This folder helps you look after a home arcade PC. The owner's machine matters more than finishing a task.
 
-**Before you do anything on an arcade PC, read [skills/arcade-safety/SKILL.md](skills/arcade-safety/SKILL.md) in full and follow it.** In short: look first, ask before each change, back up before you edit, change one thing at a time, and never call something fixed until the owner has seen it work.
+**Before you do anything on an arcade PC, read [skills/arcade-safety/SKILL.md](skills/arcade-safety/SKILL.md) in full and follow it.** In short: look first, ask before each change, back up before you edit, change one thing at a time, put new things on the owner's own drive and not the original ones, and never call something fixed until the owner has seen it work.
 
 Then read the one skill that fits:
 

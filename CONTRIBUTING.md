@@ -22,7 +22,8 @@ Replace real paths with examples such as `P:\Arcade-Backups`.
 2. Anything that changes files uses the tracked change scripts and has an undo.
 3. A script that changes files shows its plan by default, and needs `-Apply` to act.
 4. New behavior in a script needs a test, including one for what it should refuse.
-5. Don't claim support for a system nobody has tested.
+5. Anything new goes on the owner's own drive whenever it can. If it can't, the skill says why and has the agent ask.
+6. Don't claim support for a system nobody has tested.
 
 ## Test
 

@@ -9,6 +9,8 @@ Load `arcade-safety` first. If it isn't available, stay read-only and tell the o
 
 A playlist only points at games. Making one never moves, copies or deletes a game. Tell the owner that.
 
+The playlist file itself has to go in LaunchBox's `Data` folder, which is usually on an original drive. Say so when you ask. New logos or videos for it can start on the owner's drive, and only what LaunchBox needs is copied in.
+
 1. **Agree on the rule.** What belongs, what doesn't, about how many, and where it goes on the wheel. Suggest a one-line rule, such as "two players, one round under five minutes".
 2. **Search what they already own.** Read the platform files in `LaunchBox\Data\Platforms`. Don't list games they don't have.
 3. **Handle duplicates.** Choose the copy with controls that work. Ask if you can't tell.

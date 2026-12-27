@@ -7,6 +7,7 @@ Unofficial notes from EHA's public wiki, plus what was seen on one pedestal. Mac
 - Windows 10, with Big Box as the arcade menu and LaunchBox as its desktop editor. EHA describes two drives: a small **Omega boot drive** (Windows) and a large **Omega hard drive** (games). [Installation guide](https://www.extremehomearcades.com/wiki/omega-drive-installation-guide)
 - Expansion drives may add many more drive letters. Two letters can be one physical disk, so check before you call one a backup of the other.
 - LaunchBox is under the Windows user folder in EHA's own instructions (`Administrator/LaunchBox`). It may be elsewhere on yours.
+- Treat the Omega drives and any EHA expansion drives as original. New things go on a drive the owner added.
 - Game drives are often almost full. That can be normal.
 - Button boards are often I-PAC, set up with WinIPAC. LEDBlinky may run the button lights. Some games need TeknoParrot.
 

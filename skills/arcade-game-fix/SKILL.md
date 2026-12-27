@@ -31,6 +31,7 @@ Look up the exact error text and version before you suggest a fix. Prefer the em
 
 - Change this game only. Don't update the emulator to fix one game, because an update can break others. If an update really is needed, use `arcade-upgrade`.
 - Don't replace game files. If one is missing or damaged, tell the owner, and send them to the maker or to their own copy.
+- If the fix needs something new, put it on the owner's drive when that works, and never inside another game's folder.
 - Windows components such as codecs are shared. Say which other games could be affected.
 - Test from Big Box, twice.
 
