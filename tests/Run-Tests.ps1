@@ -154,6 +154,39 @@ try {
     Run 'Backup-ArcadeSettings.ps1' @('-Folder', $nvram, '-BackupRoot', $bak, '-AllTypes')
     Check 'score files with no extension are copied with -AllTypes' ($code -eq 0 -and (Has 'checked 1 settings'))
 
+    '-- after an update'
+    $one = Join-Path $root 'one.cfg'; $two = Join-Path $root 'two.cfg'; $three = Join-Path $root 'three.cfg'
+    foreach ($f in $one, $two, $three) { Put $f 'vendor' }
+    $bak2 = Join-Path $root 'Backups2'
+    Run 'Get-ArcadeChangeStatus.ps1' @('-BackupRoot', $bak2)
+    Check 'no changes is reported plainly' ($code -eq 0 -and (Has 'No tracked changes'))
+    Run 'Start-ArcadeChange.ps1' @('-BackupRoot', $bak2, '-Reason', 'mine', '-Path', "$one|$two|$three")
+    $c = ChangeFolder
+    foreach ($f in $one, $two, $three) { Put $f 'mine' }
+    Run 'Complete-ArcadeChange.ps1' @('-ChangeFolder', $c)
+    Put $two 'vendor'; Put $three 'vendor, newer'
+    Run 'Get-ArcadeChangeStatus.ps1' @('-BackupRoot', $bak2)
+    Check 'kept, lost and altered changes are told apart' ($code -eq 0 -and (Has 'still in place .*one.cfg') -and (Has 'LOST: back .*two.cfg') -and (Has 'CHECK: .*three.cfg') -and (Has '2 file\(s\) to look at'))
+    Run 'Undo-ArcadeChange.ps1' @('-ChangeFolder', $c, '-Apply', '-Force')
+    Run 'Get-ArcadeChangeStatus.ps1' @('-BackupRoot', $bak2)
+    Check 'a change undone on purpose is not called lost' ((Has 'undone on purpose .*one.cfg') -and (Has ' 0 file\(s\) to look at'))
+
+    Run 'Backup-LaunchBoxData.ps1' @('-LaunchBox', $lb, '-BackupRoot', $bak2)
+    $before = @(Get-ChildItem -LiteralPath (Join-Path $bak2 'LaunchBox-Data') -Directory)[0].FullName
+    Put $settings '<LaunchBox>vendor</LaunchBox>'; Remove-Item -LiteralPath $controllers
+    Put (Join-Path (Join-Path $data 'Platforms') 'New [2].xml') '<LaunchBox/>'
+    Run 'Compare-ArcadeBackup.ps1' @('-Backup', $before, '-LaunchBox', $lb)
+    Check 'different, missing and new files are listed' ($code -eq 0 -and (Has 'Different now: 1\s') -and (Has 'Gone now: 1\s') -and (Has 'New since the backup: 1\s') -and (Has 'New \[2\]'))
+    Put $controllers '<LaunchBox/>'
+    Remove-Item -LiteralPath (Join-Path (Join-Path $data 'Platforms') 'New [2].xml')
+    Run 'Backup-ArcadeSettings.ps1' @('-Folder', "$emu|$nvram", '-BackupRoot', $bak2)
+    $before = @(Get-ChildItem -LiteralPath (Join-Path $bak2 'Settings') -Directory)[0].FullName
+    Put (Join-Path (Join-Path $emu 'cfg') 'a.cfg') 'vendor'
+    Run 'Compare-ArcadeBackup.ps1' @('-Backup', $before)
+    Check 'a changed emulator setting is found' ($code -eq 0 -and (Has 'Different now: 1\s') -and (Has 'a.cfg'))
+    Run 'Compare-ArcadeBackup.ps1' @('-Backup', $root)
+    Check 'a folder that is not a backup is refused' ($code -eq 1)
+
     '-- devices'
     Import-Module (Join-Path $scripts 'ArcadeKit.psm1') -Force
     $was = @([pscustomobject]@{ name = 'Stick'; id = 'HID\VID_1&PID_1\7&aa' }, [pscustomobject]@{ name = 'Gun'; id = 'HID\VID_2&PID_2\7&bb' })

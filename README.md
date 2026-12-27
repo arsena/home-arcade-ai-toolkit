@@ -21,6 +21,7 @@ It is written first for **Extreme Home Arcades (EHA) Omega** systems, and also f
 | [arcade-game-fix](skills/arcade-game-fix/SKILL.md) | "This one game goes to a black screen." |
 | [arcade-collections](skills/arcade-collections/SKILL.md) | "Make a party games list next to Favorites." |
 | [arcade-upgrade](skills/arcade-upgrade/SKILL.md) | "Should I update my graphics driver?" |
+| [arcade-vendor-update](skills/arcade-vendor-update/SKILL.md) | "There's an Omega update. Don't let me lose my settings." |
 | [arcade-party-night](skills/arcade-party-night/SKILL.md) | "Friends are coming Saturday. Get the arcade ready." |
 | [arcade-player-order](skills/arcade-player-order/SKILL.md) | "Player 1 and 2 swapped after a restart." |
 | [arcade-light-guns](skills/arcade-light-guns/SKILL.md) | "My second gun aims too far left." |

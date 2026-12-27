@@ -22,7 +22,7 @@ Unofficial notes from EHA's public wiki, plus what was seen on one pedestal. Mac
 
 ## EHA's own backup
 
-In LaunchBox, **Tools > Omega Settings > Backup Omega Content** saves settings, favorites, MAME settings and high scores, and startup and marquee videos. **Import Omega Backup** restores it. Use this as well as the toolkit's backups. The owner runs it by hand.
+In LaunchBox, **Tools > Omega Settings > Backup Omega Content** saves settings, favorites, MAME settings and high scores, and startup and marquee videos. **Import Omega Backup** restores it. Use this as well as the toolkit's backups. The owner runs it by hand. EHA's page doesn't say how an old backup behaves on a newer Omega version, so ask EHA first. For updates and expansion drives, use `arcade-vendor-update`.
 
 ## Getting to the desktop
 

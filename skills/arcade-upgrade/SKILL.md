@@ -7,6 +7,8 @@ license: MIT
 
 Load `arcade-safety` first. If it isn't available, stay read-only and tell the owner.
 
+For an update, patch or drive from the arcade's maker, use `arcade-vendor-update`. It also covers keeping the owner's own settings through any update.
+
 A working arcade doesn't need the newest version of everything. First ask what the owner wants to gain. If the answer is nothing, recommend leaving it.
 
 ## Plan
@@ -22,7 +24,7 @@ A working arcade doesn't need the newest version of everything. First ask what t
 ## By type
 
 - **Graphics driver:** use the hardware maker's site, and note the present version first. EHA says to install the Game Ready driver without GeForce Experience.
-- **LaunchBox and Big Box:** back up layer 1 first. Themes and add-ons can break after a major version.
+- **LaunchBox and Big Box:** back up layer 1 first. Themes and add-ons can break after a major version. Past installers are kept in `LaunchBox\Updates`.
 - **Emulators:** put the new version in its own folder on the owner's drive, leave the original where it is, and test with a few games. Game sets are tied to emulator versions, so MAME updates often stop games from working.
 - **Windows updates:** EHA ships with them off. Turning them on is the owner's decision, with an image first.
 - **New games:** keep them in a folder on the owner's drive. When adding them to LaunchBox, choose to use the files where they are, not to copy or move them into the LaunchBox folder. Only the menu entry goes on the original drive. Back up layer 1 first.
