@@ -7,10 +7,7 @@ There are two locks. Set both.
 1. **The toolkit's mode**, from `SETUP.cmd`. The toolkit's scripts refuse to go beyond it, and the agent is told to follow it. But an agent can run other commands that these scripts never see.
 2. **Your AI app's own permission setting.** This is the stronger lock, because the app itself decides what runs.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/modes-dark.svg">
-  <img src="images/modes-light.svg" width="800" alt="Look only changes nothing. Chosen folders changes only the folders you name. Full PC can change it all, asking each time.">
-</picture>
+<p align="center"><img src="images/modes.svg" width="848" alt="Look only changes nothing. Chosen folders changes only the folders you name. Full PC can change it all, asking each time."></p>
 
 ## In plain words
 

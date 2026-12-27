@@ -26,12 +26,7 @@ Your arcade took a lot of money, time or love to set up. This toolkit teaches an
 
 ## How every job goes
 
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/how-it-works-dark.svg">
-  <img src="docs/images/how-it-works-light.svg" width="800" alt="Look, back up, ask, change one thing, test. If it works, it is kept and logged. If not, it is undone.">
-</picture>
-</p>
+<p align="center"><img src="docs/images/how-it-works.svg" width="848" alt="Look, back up, ask, change one thing, test. If it works, it is kept and logged. If not, it is undone."></p>
 
 ## Get started
 
@@ -84,12 +79,7 @@ Skills that grew out of a real repair include a "Seen in practice" section, whic
 
 It's normal to be nervous about letting an AI near a machine you've put this much into. You decide if it ever gets more than a look, and you can take it back at any time.
 
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/modes-dark.svg">
-  <img src="docs/images/modes-light.svg" width="800" alt="Look only changes nothing. Chosen folders changes only the folders you name. Full PC can change it all, asking each time.">
-</picture>
-</p>
+<p align="center"><img src="docs/images/modes.svg" width="848" alt="Look only changes nothing. Chosen folders changes only the folders you name. Full PC can change it all, asking each time."></p>
 
 ### Look only
 
