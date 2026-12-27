@@ -4,7 +4,7 @@
 
 **Fix it, upgrade it and make it yours, with an AI agent that backs up every file before changing it.**
 
-[![Tests: practice files](docs/images/badge-tests.svg)](https://github.com/arsena/home-arcade-ai-toolkit/actions/workflows/test.yml)
+[![Tests on practice files](https://github.com/arsena/home-arcade-ai-toolkit/actions/workflows/test.yml/badge.svg)](https://github.com/arsena/home-arcade-ai-toolkit/actions/workflows/test.yml)
 [![Status: early version](docs/images/badge-status.svg)](#status)
 [![Runs on Windows](docs/images/badge-platform.svg)](docs/install.md)
 [![License: MIT](docs/images/badge-license.svg)](LICENSE)
