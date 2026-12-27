@@ -17,7 +17,7 @@ param(
     [string]$OldData,
     [string]$BackupRoot = $env:ARCADE_BACKUP_ROOT,
     [switch]$Save,
-    [int]$Show = 60
+    [int]$Show = 30
 )
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'ArcadeKit.psm1') -Force
@@ -78,8 +78,15 @@ try {
         $set = @($findings | Where-Object { $_.sure -eq $sure } | Sort-Object date, where)
         Write-Output ''
         Write-Output "Evidence is ${sure}: $($set.Count)"
-        $set | Select-Object -First $Show | ForEach-Object { Write-Output "  $($_.date) [$($_.kind)] $($_.what): $($_.where). $($_.why)." }
-        if ($set.Count -gt $Show) { Write-Output "  ...and $($set.Count - $Show) more. Use -Show or -Save to see them all." }
+        foreach ($group in @($set | Group-Object what, why)) {
+            Write-Output "  $($group.Group[0].what): $($group.Count). $($group.Group[0].why)."
+            foreach ($f in @($group.Group | Select-Object -First $Show)) {
+                $detail = Get-PropertyOrNull $f 'detail'
+                if ($detail) { $detail = "  ($detail)" }
+                Write-Output "    $($f.date) $($f.where)$detail"
+            }
+            if ($group.Count -gt $Show) { Write-Output "    ...and $($group.Count - $Show) more. Use -Show or -Save to see them all." }
+        }
     }
     Write-Output ''
     foreach ($problem in @($windows.notChecked)) { Write-Output "NOT CHECKED: $problem" }
@@ -91,7 +98,7 @@ try {
         $target = Get-AuditFolder $BackupRoot
         if (-not (Test-Path -LiteralPath $target)) { New-Item -ItemType Directory -Path $target -Force | Out-Null }
         $path = Join-Path $target ('since-delivery_' + (Get-Date -Format 'yyyy-MM-dd_HHmmss') + '.csv')
-        $findings | Select-Object sure, kind, date, what, why, where, @{ n = 'owner says'; e = { '' } } | Export-Csv -LiteralPath $path -NoTypeInformation -Encoding UTF8
+        $findings | Select-Object sure, kind, date, what, why, where, detail, @{ n = 'owner says'; e = { '' } } | Export-Csv -LiteralPath $path -NoTypeInformation -Encoding UTF8
         Write-Output "Saved the full list: $path"
     }
     Write-Output 'Nothing on the arcade was changed.'

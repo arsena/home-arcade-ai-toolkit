@@ -726,12 +726,14 @@ function Get-DatedEvidence {
     foreach ($i in @($Item)) {
         if (-not $i -or -not $i.date -or $i.date -lt $limit) { continue }
         switch ($Kind) {
-            'programs' { $sure = 'medium'; $what = "Program installed or updated: $($i.key) $($i.value)"; $why = 'Windows records this date. An automatic update can reset it' }
+            'programs' { $sure = 'medium'; $what = 'Program installed or updated'; $why = 'Windows records this date. An automatic update can reset it' }
             'startup' { $sure = 'medium'; $what = 'Startup item added'; $why = 'The shortcut was made after delivery' }
-            'tasks' { $sure = 'medium'; $what = "Scheduled task added: $($i.value)"; $why = 'The task records this date. Programs add tasks too' }
-            'drives' { $sure = 'medium'; $what = "Drive set up: $($i.value)"; $why = 'The drive seems to have been formatted after delivery. It may be yours or a maker expansion' }
+            'tasks' { $sure = 'medium'; $what = 'Scheduled task added'; $why = 'The task records this date. Programs add tasks too' }
+            'drives' { $sure = 'medium'; $what = 'Drive set up'; $why = 'The drive seems to have been formatted after delivery. It may be yours or a maker expansion' }
         }
-        [pscustomobject]@{ sure = $sure; kind = $Kind; date = $i.date.Substring(0, 10); what = $what; why = $why; where = $i.key }
+        $detail = $i.value
+        if ($Kind -eq 'startup') { $detail = '' }
+        [pscustomobject]@{ sure = $sure; kind = $Kind; date = $i.date.Substring(0, 10); what = $what; why = $why; where = $i.key; detail = $detail }
     }
 }
 
