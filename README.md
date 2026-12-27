@@ -4,7 +4,7 @@
 
 **Fix it, upgrade it and make it yours, with an AI agent that backs up every file before changing it.**
 
-[![Tests: practice files](docs/images/badge-tests.svg)](https://github.com/arsena/home-arcade-toolkit/actions/workflows/test.yml)
+[![Tests: practice files](docs/images/badge-tests.svg)](https://github.com/arsena/home-arcade-ai-toolkit/actions/workflows/test.yml)
 [![Status: early version](docs/images/badge-status.svg)](#status)
 [![Runs on Windows](docs/images/badge-platform.svg)](docs/install.md)
 [![License: MIT](docs/images/badge-license.svg)](LICENSE)
@@ -35,7 +35,7 @@ This toolkit teaches an AI agent to look after your home arcade the way a carefu
 
 ## Get started
 
-1. **Download.** On the arcade PC, [get the ZIP](../../archive/refs/heads/main.zip) and extract it to a drive you added yourself, for example `P:\home-arcade-toolkit`. The scripts need no other software.
+1. **Download.** On the arcade PC, [get the ZIP](../../archive/refs/heads/main.zip) and extract it to a drive you added yourself, for example `P:\home-arcade-ai-toolkit`. The scripts need no other software.
 2. **Choose.** Double-click `SETUP.cmd` and answer three plain questions. If Windows warns about a downloaded file, you can open it in Notepad first to see what it does.
 3. **Open** that folder in your AI agent, with approval prompts on.
 4. **Paste** this, with your own backup folder:

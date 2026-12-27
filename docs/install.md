@@ -15,7 +15,7 @@ Install **all** the skills together. The others depend on `arcade-safety`.
 If you have Node.js, this installer supports many agents:
 
 ```
-npx skills add arsena/home-arcade-toolkit
+npx skills add arsena/home-arcade-ai-toolkit
 ```
 
 Or copy everything inside `skills` to your agent's own folder. In Windows, `~` is your user folder.
