@@ -332,6 +332,7 @@ function New-ArcadeChange {
         Assert-ChangeAllowed $p
         if (Test-IsInside $p $BackupRoot) { throw "Refused: $p is one of the backups." }
     }
+    Assert-ModeAllows $BackupRoot ($existing + $created)
     foreach ($p in $existing) {
         if (-not (Test-Path -LiteralPath $p -PathType Leaf)) {
             throw "File not found: $p. Use -NewPath for a file that does not exist yet."
@@ -735,6 +736,215 @@ function Get-DatedEvidence {
         if ($Kind -eq 'startup') { $detail = '' }
         [pscustomobject]@{ sure = $sure; kind = $Kind; date = $i.date.Substring(0, 10); what = $what; why = $why; where = $i.key; detail = $detail }
     }
+}
+
+# --- Access modes ------------------------------------------------------------
+
+$script:ModeFile = 'ARCADE-MODE.json'
+$script:ModeName = @{ look = 'Look only'; folders = 'Chosen folders'; full = 'Full PC' }
+
+function Get-ArcadeMode {
+    # Anything missing, expired or damaged means Look only.
+    param([string]$BackupRoot)
+    $result = [pscustomobject]@{ mode = 'look'; name = 'Look only'; folders = @(); until = ''; originalDrives = @(); note = 'No setup has been done yet.' }
+    $path = Join-Path $BackupRoot $script:ModeFile
+    if (-not (Test-Path -LiteralPath $path)) { return $result }
+    try {
+        $saved = Read-Json $path
+        if (-not $script:ModeName.ContainsKey([string]$saved.mode)) { throw 'unknown mode' }
+        $result.originalDrives = @($saved.originalDrives | Where-Object { $_ })
+        $result.note = ''
+        if ($saved.until) {
+            $end = [datetime]::ParseExact($saved.until, 'yyyy-MM-dd HH:mm:ss', [Globalization.CultureInfo]::InvariantCulture)
+            if ((Get-Date) -ge $end) {
+                $result.note = "$($script:ModeName[$saved.mode]) ended at $($saved.until)."
+                return $result
+            }
+        }
+        $result.mode = $saved.mode
+        $result.name = $script:ModeName[$saved.mode]
+        $result.until = $saved.until
+        $result.folders = @($saved.folders | Where-Object { $_ })
+    }
+    catch { $result.mode = 'look'; $result.name = 'Look only'; $result.folders = @(); $result.note = 'The saved mode could not be read, so Look only applies.' }
+    return $result
+}
+
+function Save-ArcadeMode {
+    param([string]$BackupRoot, [ValidateSet('look', 'folders', 'full')][string]$Mode, [string[]]$Folder, [string]$Until, [string[]]$OriginalDrive)
+    if (-not (Test-Path -LiteralPath $BackupRoot)) { New-Item -ItemType Directory -Path $BackupRoot -Force | Out-Null }
+    Write-Json ([pscustomobject]@{
+            mode = $Mode; folders = @($Folder | Where-Object { $_ }); until = $Until
+            originalDrives = @($OriginalDrive | Where-Object { $_ }); set = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+        }) (Join-Path $BackupRoot $script:ModeFile)
+    $detail = $script:ModeName[$Mode]
+    if ($Until) { $detail += ", until $Until" }
+    Add-ArcadeLog -BackupRoot $BackupRoot -Kind 'access mode' -What "Access set to $detail" -Where $Folder -Basis 'recorded by the toolkit'
+}
+
+function Assert-ModeAllows {
+    param([string]$BackupRoot, [string[]]$Path)
+    $mode = Get-ArcadeMode $BackupRoot
+    $how = 'The owner can change this by running SETUP.cmd in the toolkit folder. Do not change it for them.'
+    if ($mode.mode -eq 'look') { throw "Refused: the arcade is in Look only mode, so nothing can be changed. $($mode.note) $how" }
+    if ($mode.mode -eq 'folders') {
+        foreach ($p in $Path) {
+            if (@($mode.folders | Where-Object { Test-IsInside $p $_ }).Count -eq 0) {
+                throw "Refused: $p is outside the folders the owner chose ($($mode.folders -join '; ')). $how"
+            }
+        }
+    }
+}
+
+function Assert-FolderChoice {
+    param([string]$Folder, [string[]]$OriginalDrive)
+    Assert-FullPath $Folder
+    if (-not (Test-Path -LiteralPath $Folder -PathType Container)) { throw "That folder was not found: $Folder" }
+    Assert-NoLink $Folder
+    $full = [IO.Path]::GetFullPath($Folder)
+    $root = [IO.Path]::GetPathRoot($full)
+    foreach ($protected in @($env:SystemRoot, $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramData)) {
+        if ($protected -and ((Test-IsInside $full $protected) -or (Test-IsInside $protected $full))) {
+            throw "That includes parts of Windows. Choose a smaller folder: $Folder"
+        }
+    }
+    if ($root -eq $full -and @($OriginalDrive) -contains $root.Substring(0, 1)) {
+        throw "That is a whole drive that came with your arcade. Choose a folder inside it: $Folder"
+    }
+}
+
+function Find-ArcadeBackupRoot {
+    foreach ($drive in [IO.DriveInfo]::GetDrives()) {
+        if ($drive.DriveType -ne [IO.DriveType]::Fixed -or -not $drive.IsReady) { continue }
+        $path = Join-Path $drive.RootDirectory.FullName 'Arcade-Backups'
+        if (Test-Path -LiteralPath (Join-Path $path $script:ModeFile)) { $path }
+    }
+}
+
+function Read-Choice {
+    # Asks until the answer fits. Gives up after a few tries, so nothing is chosen by accident.
+    param([scriptblock]$Ask, [string]$Question, [scriptblock]$Check, [string]$Default)
+    foreach ($try in 1..5) {
+        $answer = [string](& $Ask $Question)
+        $answer = $answer.Trim().Trim('"')
+        if (-not $answer -and $Default) { $answer = $Default }
+        try { return (& $Check $answer) }
+        catch { Write-Host "  $($_.Exception.Message)" -ForegroundColor Yellow }
+    }
+    throw 'Setup stopped without changing anything. You can run it again at any time.'
+}
+
+function Invoke-ArcadeSetup {
+    # The questions the owner sees. $Ask is a script block, so the tests can answer them.
+    param([scriptblock]$Ask)
+    $line = '-' * 64
+    Write-Host $line
+    Write-Host 'ARCADE SETUP: you decide what the AI agent may do'
+    Write-Host $line
+    Write-Host 'This takes about two minutes. It does not change your games or settings.'
+    Write-Host 'It saves your answers in one folder. Press Ctrl+C to stop at any time.'
+    Write-Host ''
+
+    Write-Host 'Your drives:'
+    foreach ($d in [IO.DriveInfo]::GetDrives()) {
+        if ($d.DriveType -eq [IO.DriveType]::Fixed -and $d.IsReady) {
+            Write-Host ("  {0}  {1}  {2:N0} GB free" -f $d.Name, $d.VolumeLabel, ($d.AvailableFreeSpace / 1GB))
+        }
+    }
+    Write-Host ''
+    Write-Host '1 of 3. WHICH DRIVES CAME WITH THE ARCADE?'
+    Write-Host 'New things will be kept off these where possible. Not sure? List every drive you did not add yourself.'
+    $drives = @(Read-Choice $Ask 'Type the letters, for example C D E' {
+            param($a)
+            $letters = @([regex]::Matches($a.ToUpperInvariant(), '[A-Z]') | ForEach-Object { $_.Value } | Select-Object -Unique)
+            if ($letters.Count -eq 0 -or $a -notmatch '^[A-Za-z:\\,;\s]+$' -or $a -match '[A-Za-z]{2,}') { throw 'Please type drive letters with spaces between them, for example C D.' }
+            $letters
+        })
+
+    Write-Host ''
+    Write-Host '2 of 3. WHERE SHOULD BACKUPS AND NOTES GO?'
+    Write-Host 'A drive you added yourself is best. Then your backups survive if an original drive fails.'
+    $known = @(Find-ArcadeBackupRoot)
+    $default = ''; $hint = 'Type a folder, for example P:\Arcade-Backups'
+    if ($known.Count -eq 1) { $default = $known[0]; $hint = "Press Enter for $default, or type another folder" }
+    $root = Read-Choice $Ask $hint {
+        param($a)
+        $full = Resolve-BackupRoot $a
+        if (-not (Test-Path -LiteralPath ([IO.Path]::GetPathRoot($full)))) { throw "There is no such drive: $a" }
+        $full
+    } $default
+    if ($drives -contains $root.Substring(0, 1)) {
+        Write-Host '  Note: that drive came with the arcade. It works, but a drive of your own is safer.' -ForegroundColor Yellow
+    }
+
+    Write-Host ''
+    Write-Host '3 of 3. HOW MUCH MAY THE AGENT DO?'
+    Write-Host ''
+    Write-Host '  1  LOOK ONLY  (a good place to start)'
+    Write-Host '     It can check the arcade, explain problems and save backups and reports'
+    Write-Host '     in your backup folder. It changes nothing on the arcade.'
+    Write-Host ''
+    Write-Host '  2  CHOSEN FOLDERS'
+    Write-Host '     It can also change files, but only in folders you name. Good for buttons,'
+    Write-Host '     playlists and menu repairs.'
+    Write-Host ''
+    Write-Host '  3  FULL PC'
+    Write-Host '     For drivers, Windows settings and maker updates. For one job, or until you'
+    Write-Host '     change it back.'
+    Write-Host ''
+    Write-Host '  In every mode it must ask before each change, save a copy first and give you an undo.'
+    $choice = Read-Choice $Ask 'Type 1, 2 or 3, or press Enter for 1' { param($a) if ($a -notin '1', '2', '3') { throw 'Please type 1, 2 or 3.' }; $a } '1'
+
+    $mode = 'look'; $folders = @(); $until = ''; $lasts = 'until you change it'
+    if ($choice -eq '2') {
+        $mode = 'folders'
+        Write-Host ''
+        Write-Host 'WHICH FOLDERS? Subfolders are included. Common choices:'
+        try { Write-Host "  $(Join-Path (Resolve-LaunchBox '') 'Data')   (menus, playlists and LaunchBox settings)" } catch { Write-Host '  the Data folder inside LaunchBox   (menus, playlists and settings)' }
+        Write-Host '  the folder of the emulator you want help with   (buttons and picture)'
+        Write-Host '  a folder on your own drive   (new games and tools)'
+        $folders = @(Read-Choice $Ask 'Type the folders. Put a | between them if there is more than one' {
+                param($a)
+                $list = @(Split-PathList $a)
+                if ($list.Count -eq 0) { throw 'Please type at least one folder.' }
+                foreach ($f in $list) { Assert-FolderChoice $f $drives }
+                $list | ForEach-Object { [IO.Path]::GetFullPath($_) }
+            })
+    }
+    if ($choice -eq '3') {
+        $mode = 'full'
+        Write-Host ''
+        Write-Host 'FOR HOW LONG?'
+        Write-Host '  1  For one job. It goes back to Look only by itself after 4 hours  (suggested)'
+        Write-Host '  2  Until I change it. For owners who are used to working with AI agents'
+        $long = Read-Choice $Ask 'Type 1 or 2, or press Enter for 1' { param($a) if ($a -notin '1', '2') { throw 'Please type 1 or 2.' }; $a } '1'
+        if ($long -eq '1') { $until = (Get-Date).AddHours(4).ToString('yyyy-MM-dd HH:mm:ss'); $lasts = "until $until, then Look only" }
+        Write-Host '  Before big jobs, have a full image of the Windows drive. Ask the agent about backup layer 3.' -ForegroundColor Yellow
+    }
+
+    Write-Host ''
+    Write-Host $line
+    Write-Host "  The agent may:       $($script:ModeName[$mode])"
+    foreach ($f in $folders) { Write-Host "    in this folder:    $f" }
+    Write-Host "  This lasts:          $lasts"
+    Write-Host "  Backups and notes:   $root"
+    Write-Host "  Came with arcade:    $($drives -join ' ')"
+    Write-Host $line
+    $yes = [string](& $Ask 'Type YES to save this, or press Enter to stop')
+    if ($yes.Trim() -ne 'YES') { throw 'Nothing was saved. You can run setup again at any time.' }
+    Save-ArcadeMode $root $mode $folders $until $drives
+
+    Write-Host ''
+    Write-Host 'Saved. Two things to do next:' -ForegroundColor Green
+    Write-Host '  1. Check your AI app''s own permission setting. It is the stronger lock.'
+    Write-Host '     docs\permissions.md in the toolkit shows where to find it.'
+    Write-Host '  2. Open the toolkit folder in your AI app and paste this:'
+    Write-Host ''
+    Write-Host "     Read AGENTS.md and follow it. My backup folder is $root."
+    Write-Host '     Tell me which mode you are in, then give my arcade a checkup.'
+    Write-Host ''
+    Write-Host 'Run setup again whenever you want to change your mind.'
+    return $root
 }
 
 Export-ModuleMember -Function *

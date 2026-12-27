@@ -35,6 +35,16 @@ $since = (Get-Date).AddDays(-$Days)
 
 Write-Output "Arcade report, $(Get-Date -Format 'yyyy-MM-dd HH:mm'). Read only: nothing was changed."
 
+Write-Section 'What the agent may do' {
+    if (-not $BackupRoot) { 'Look only. No backup folder was given, so no setup could be read.' }
+    else {
+        $mode = Get-ArcadeMode $BackupRoot
+        "$($mode.name) $($mode.note)"
+        $mode.folders | ForEach-Object { "Allowed folder: $_" }
+        if ($mode.until) { "Until $($mode.until)" }
+    }
+}
+
 Write-Section 'Windows and hardware' {
     $os = Get-CimInstance Win32_OperatingSystem
     "$($os.Caption), build $($os.BuildNumber), started $($os.LastBootUpTime.ToString('yyyy-MM-dd HH:mm'))"

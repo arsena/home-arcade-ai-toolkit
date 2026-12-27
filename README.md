@@ -32,6 +32,26 @@ It is written first for **Extreme Home Arcades (EHA) Omega** systems, and also f
 
 Skills that grew out of a real repair include a "Seen in practice" section, which also says what was never proven. The newer ones come from documentation and owners' reports, and say so.
 
+## You choose how much it may do
+
+It's normal to be nervous about letting an AI near a machine you've put this much into. So the toolkit starts with permission to look and nothing else. You decide if it ever gets more, and you can take it back at any time.
+
+| | Look only | Chosen folders | Full PC |
+|---|---|---|---|
+| **Best for** | First-timers, and anyone who wants answers before action | Owners who want fixes, with clear limits | Experienced owners, or one bigger job |
+| **What you gain** | Checkups, crash investigation, audits, backups and clear advice, with nothing on the arcade changed | It can fix buttons, playlists and menu files for you | It can also help with drivers, Windows settings and maker updates, so you can look after nearly everything yourself |
+| **What it leaves out** | You make the changes yourself, with its guidance | Drivers, Windows settings, and anything outside your folders | Nothing is off limits by folder, so a mistake could reach further |
+| **If something goes wrong** | There are no toolkit changes to undo | The toolkit's changes stay in your folders and can be undone | Tracked file changes can be undone. Have a full image of the Windows drive for the rest |
+| **How long it lasts** | Until you change it | Until you change it | 4 hours, or until you change it if you prefer |
+
+**The same rules in every mode:** ask before each change, save a copy first, leave a way back, keep a log, and never format drives or delete games.
+
+**Where to start:** Look only. Run a checkup and see how it explains your machine. Move up when you have a job that needs it, not before.
+
+**Set it up in two minutes:** double-click `SETUP.cmd` in the toolkit folder. It asks three questions in plain language. Without it, the toolkit stays in Look only.
+
+**Two locks are better than one.** The mode is a rule the toolkit's scripts and instructions follow. Your AI app has its own permission setting, which decides what gets run at all. An agent that ignores its instructions is only stopped by the second one, so [set both to match](docs/permissions.md).
+
 ## How it protects your machine
 
 - **It looks before it touches.** Checkups change nothing.
@@ -49,10 +69,11 @@ Skills that grew out of a real repair include a "Seen in practice" section, whic
 ## Get started
 
 1. On the arcade PC, [download the ZIP](../../archive/refs/heads/main.zip) and extract it to a drive you added yourself, for example `P:\home-arcade-toolkit`. No other software is needed for the scripts.
-2. Open that folder in your AI agent, with approval prompts on.
-3. Paste this:
+2. Double-click `SETUP.cmd` and answer three questions. If Windows warns about a downloaded file, you can open it in Notepad first to see what it does.
+3. Open that folder in your AI agent, with approval prompts on.
+4. Paste this, with your own backup folder:
 
-   > Read AGENTS.md and follow it. My backup folder is `P:\Arcade-Backups`. Give my arcade a checkup. Only read, and don't change anything.
+   > Read AGENTS.md and follow it. My backup folder is `P:\Arcade-Backups`. Tell me which mode you are in, then give my arcade a checkup.
 
 [More ways to install](docs/install.md), including making the skills available in every folder.
 

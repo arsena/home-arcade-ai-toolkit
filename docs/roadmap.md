@@ -22,6 +22,6 @@ Ideas for new skills. Nothing here exists yet. The order is a judgment of how us
 
 ## Stronger guardrails
 
-- Approval rules for each agent that block dangerous commands outright, such as formatting a drive
+- Rules for more agents that block dangerous commands outright, as the toolkit's Claude Code settings do now
 - Tracked and undoable registry changes
 - Tested support for RetroBat, HyperSpin and Batocera

@@ -2,7 +2,7 @@
 .SYNOPSIS
   Run this BEFORE editing any file. Saves checked copies and makes an UNDO.cmd the owner can double-click.
 .DESCRIPTION
-  Refuses folders, links, Windows files, and any work while Big Box, LaunchBox or a named program is open.
+  Works only within the access mode the owner chose in setup. Refuses folders, links, Windows files, and any work while Big Box, LaunchBox or a named program is open.
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File Start-ArcadeChange.ps1 -BackupRoot "P:\Arcade-Backups" -Reason "Fix buttons in one game" -Path "D:\MAME\cfg\game.cfg" -MustBeClosed "mame|mame64"
 #>
@@ -22,6 +22,10 @@ try {
     $BackupRoot = Resolve-BackupRoot $BackupRoot
     $folder = New-ArcadeChange $BackupRoot $Reason $Path $NewPath $MustBeClosed
     Write-Output "Saved and checked. Change folder: $folder"
+    $original = @((Get-ArcadeMode $BackupRoot).originalDrives)
+    foreach ($p in @(Split-PathList $NewPath)) {
+        if ($original -contains $p.Substring(0, 1)) { Write-Output "NOTE: $p is a new file on a drive that came with the arcade. Go on only if the owner agreed to that." }
+    }
     Write-Output 'Edit only the files you listed, then run Complete-ArcadeChange.ps1 with this folder.'
     Write-Output "To undo at any time, the owner can double-click UNDO.cmd in that folder."
     exit 0

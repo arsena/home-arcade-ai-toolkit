@@ -1,0 +1,48 @@
+{
+  "permissions": {
+    "defaultMode": "default",
+    "deny": [
+      "PowerShell(Format-Volume *)",
+      "PowerShell(Clear-Disk *)",
+      "PowerShell(Initialize-Disk *)",
+      "PowerShell(New-Partition *)",
+      "PowerShell(Remove-Partition *)",
+      "PowerShell(Set-Partition *)",
+      "PowerShell(Resize-Partition *)",
+      "PowerShell(Reset-PhysicalDisk *)",
+      "PowerShell(Repair-Volume *)",
+      "PowerShell(diskpart *)",
+      "PowerShell(format *)",
+      "PowerShell(bcdedit *)",
+      "PowerShell(systemreset *)",
+      "PowerShell(vssadmin delete *)",
+      "Bash(Format-Volume *)",
+      "Bash(Clear-Disk *)",
+      "Bash(Initialize-Disk *)",
+      "Bash(New-Partition *)",
+      "Bash(Remove-Partition *)",
+      "Bash(Set-Partition *)",
+      "Bash(Resize-Partition *)",
+      "Bash(Reset-PhysicalDisk *)",
+      "Bash(Repair-Volume *)",
+      "Bash(diskpart *)",
+      "Bash(format *)",
+      "Bash(bcdedit *)",
+      "Bash(systemreset *)",
+      "Bash(vssadmin delete *)",
+      "Edit(//**/ARCADE-MODE.json)"
+    ],
+    "ask": [
+      "PowerShell(Remove-Item *)",
+      "PowerShell(reg *)",
+      "PowerShell(Restart-Computer *)",
+      "PowerShell(Stop-Computer *)",
+      "PowerShell(shutdown *)",
+      "Bash(Remove-Item *)",
+      "Bash(reg *)",
+      "Bash(Restart-Computer *)",
+      "Bash(Stop-Computer *)",
+      "Bash(shutdown *)"
+    ]
+  }
+}

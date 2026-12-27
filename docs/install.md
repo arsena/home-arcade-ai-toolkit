@@ -30,7 +30,8 @@ These places change now and then, so check your agent's documentation if a skill
 
 ## Settings for your agent
 
-- Keep approval prompts **on**. Don't use a mode that skips them on your arcade.
+- Run `SETUP.cmd`, then [set your app's own permissions to match](permissions.md). If you installed only the skills, run `Set-ArcadeMode.ps1` from `arcade-safety\scripts` in a PowerShell window instead.
+- Keep approval prompts **on**. Some apps now start in a mode that decides for you, so look before your first message.
 - Clear any global keyboard shortcut the agent's app sets. Arcade buttons often send keys such as Ctrl, Alt and Space, which can open the app in the middle of a game.
 - Close the agent when you play, and when guests are over.
 

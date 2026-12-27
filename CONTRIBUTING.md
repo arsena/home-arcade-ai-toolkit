@@ -18,7 +18,7 @@ Replace real paths with examples such as `P:\Arcade-Backups`.
 
 ## Rules for skills and scripts
 
-1. Every skill loads `arcade-safety` first, and never loosens its rules.
+1. Every skill loads `arcade-safety` first, stays inside the owner's mode, and never loosens its rules.
 2. Anything that changes files uses the tracked change scripts and has an undo.
 3. A script that changes files shows its plan by default, and needs `-Apply` to act.
 4. New behavior in a script needs a test, including one for what it should refuse.

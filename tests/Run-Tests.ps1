@@ -30,6 +30,8 @@ function ChangeFolder { return ([regex]::Match($script:out, 'Change folder: (.+)
 function Text([string]$Path) { return [IO.File]::ReadAllText($Path) }
 
 try {
+    Import-Module (Join-Path $scripts 'ArcadeKit.psm1') -Force
+    foreach ($b in 'Backups', 'Backups2', 'Backups3') { Save-ArcadeMode (Join-Path $root $b) 'full' @() '' @() }
     foreach ($n in 'Settings', 'GameControllers', 'InputBindings') { Put (Join-Path $data "$n.xml") "<LaunchBox><$n>good</$n></LaunchBox>" }
     Put (Join-Path (Join-Path $data 'Platforms') 'Arcade [1].xml') ('<LaunchBox>' + ('<Game/>' * 500) + '</LaunchBox>')
     $settings = Join-Path $data 'Settings.xml'; $controllers = Join-Path $data 'GameControllers.xml'
@@ -213,7 +215,7 @@ try {
     Check 'a logged change is then explained' ((Has 'other.ini  <- logged: Owner set the volume') -and (Has 'NOT EXPLAINED, ask the owner: 1\s'))
     Run 'Undo-ArcadeChange.ps1' @('-ChangeFolder', $c, '-Apply')
     Run 'Show-ArcadeLog.ps1' @('-BackupRoot', $bak3)
-    Check 'the log shows the change, the undo and the entry in order' ($code -eq 0 -and $out -match '(?s)\[baseline\].*\[change started\] Swap punch.*\[change\] Swap punch.*\[manual-change\] Owner set.*\[undo\] Undid: Swap punch')
+    Check 'the log shows the change, the undo and the entry in order' ($code -eq 0 -and $out -match '(?s)\[access mode\].*\[baseline\].*\[change started\] Swap punch.*\[change\] Swap punch.*\[manual-change\] Owner set.*\[undo\] Undid: Swap punch')
     Check 'the readable copy matches' ((Text (Join-Path (Join-Path $bak3 'Audit') 'AUDIT-LOG.txt')) -match 'Undid: Swap punch')
     [IO.File]::AppendAllText((Join-Path (Join-Path $bak3 'Audit') 'audit-log.jsonl'), "{broken`r`n")
     Run 'Show-ArcadeLog.ps1' @('-BackupRoot', $bak3)
@@ -252,6 +254,77 @@ try {
     if ($env:OS -eq 'Windows_NT') {
         $script:out
         Check 'Windows parts were all read' (-not (Has 'NOT CHECKED: (startup|tasks|programs|drives|settings)'))
+    }
+
+    '-- access modes'
+    $bak4 = Join-Path $root 'Backups4'; $inside = Join-Path $emu 'in.ini'; $outside = Join-Path $root 'out.ini'
+    Put $inside 'x'; Put $outside 'x'
+    $tryIn = @('-BackupRoot', $bak4, '-Reason', 'x', '-Path', $inside); $tryOut = @('-BackupRoot', $bak4, '-Reason', 'x', '-Path', $outside)
+    Run 'Get-ArcadeMode.ps1' @('-BackupRoot', $bak4)
+    Check 'without setup the mode is Look only' ($code -eq 0 -and (Has 'Look only'))
+    Run 'Start-ArcadeChange.ps1' $tryIn
+    Check 'Look only refuses a change' ($code -eq 1 -and (Has 'Look only') -and (Has 'SETUP.cmd'))
+    Run 'Backup-LaunchBoxData.ps1' @('-LaunchBox', $lb, '-BackupRoot', $bak4)
+    Check 'Look only still allows backups' ($code -eq 0)
+    $copy = Join-Path @(Get-ChildItem -LiteralPath (Join-Path $bak4 'LaunchBox-Data') -Directory)[0].FullName 'files'
+    $was = Text $settings
+    Run 'Restore-LaunchBoxData.ps1' @('-LaunchBox', $lb, '-BackupRoot', $bak4, '-From', $copy, '-File', 'Settings.xml', '-Apply')
+    Check 'Look only refuses a restore' ($code -eq 1 -and (Has 'Look only') -and (Text $settings) -eq $was)
+    Save-ArcadeMode $bak4 'folders' @($emu) '' @()
+    Run 'Start-ArcadeChange.ps1' $tryOut
+    Check 'Chosen folders refuses a file outside them' ($code -eq 1 -and (Has 'outside the folders'))
+    Run 'Start-ArcadeChange.ps1' @('-BackupRoot', $bak4, '-Reason', 'x', '-Path', "$inside|$outside")
+    Check 'one file outside stops the whole change' ($code -eq 1)
+    Run 'Start-ArcadeChange.ps1' @('-BackupRoot', $bak4, '-Reason', 'x', '-Path', (Join-Path (Join-Path $emu '..') 'out.ini'))
+    Check 'a path cannot climb out of a chosen folder' ($code -eq 1 -and (Has 'outside the folders'))
+    Run 'Start-ArcadeChange.ps1' $tryIn
+    Check 'Chosen folders allows a file inside them' ($code -eq 0)
+    $c = ChangeFolder; Put $inside 'y'
+    Run 'Complete-ArcadeChange.ps1' @('-ChangeFolder', $c)
+    Run 'Set-ArcadeMode.ps1' @('-BackupRoot', $bak4, '-LookOnly')
+    Check 'an agent can always lower the access' ($code -eq 0 -and (Get-ArcadeMode $bak4).mode -eq 'look')
+    Run 'Undo-ArcadeChange.ps1' @('-ChangeFolder', $c, '-Apply')
+    Check 'undo works in Look only' ($code -eq 0 -and (Text $inside) -eq 'x')
+    Save-ArcadeMode $bak4 'full' @() (Get-Date).AddMinutes(5).ToString('yyyy-MM-dd HH:mm:ss') @()
+    Run 'Start-ArcadeChange.ps1' $tryOut
+    Check 'Full PC works until its time is up' ($code -eq 0)
+    Save-ArcadeMode $bak4 'full' @() (Get-Date).AddMinutes(-1).ToString('yyyy-MM-dd HH:mm:ss') @()
+    Run 'Start-ArcadeChange.ps1' $tryOut
+    Check 'then it goes back to Look only' ($code -eq 1 -and (Has 'ended at'))
+    Put (Join-Path $bak4 'ARCADE-MODE.json') '{"mode":"everything"}'
+    Run 'Start-ArcadeChange.ps1' $tryOut
+    Check 'a damaged mode file means Look only' ($code -eq 1 -and (Has 'could not be read'))
+    $script:out = ('x' | & $engine -NoProfile -File (Join-Path $scripts 'Set-ArcadeMode.ps1') 2>&1 | Out-String); $script:code = $LASTEXITCODE
+    Check 'setup refuses to be answered by a program' ($code -eq 1 -and (Has 'owner has to answer'))
+
+    '-- guided setup'
+    function Answer([string[]]$Lines) {
+        $script:queue = New-Object Collections.Queue; foreach ($l in $Lines) { $script:queue.Enqueue($l) }
+        $script:out = ''
+        try { [void](Invoke-ArcadeSetup { param($q) if ($script:queue.Count) { $script:queue.Dequeue() } else { '' } } 6>$null) }
+        catch { $script:out = $_.Exception.Message }
+    }
+    $bak5 = Join-Path $root 'Backups5'
+    Answer @('C D', $bak5, '1', 'no')
+    Check 'setup saves nothing without YES' ((Has 'Nothing was saved') -and -not (Test-Path -LiteralPath $bak5))
+    Answer @('C D', $bak5, '', 'YES')
+    $m = Get-ArcadeMode $bak5
+    Check 'pressing Enter chooses Look only' ($m.mode -eq 'look' -and ($m.originalDrives -join '') -eq 'CD')
+    Answer @('nonsense', 'C', $bak5, '9', '2', (Join-Path $root 'missing'), "$emu|$data", 'YES')
+    $m = Get-ArcadeMode $bak5
+    Check 'wrong answers are asked again, and folders are saved' ($m.mode -eq 'folders' -and @($m.folders).Count -eq 2)
+    Answer @('C', $bak5, '3', '', 'YES')
+    $m = Get-ArcadeMode $bak5
+    Check 'Full PC ends by itself unless the owner says otherwise' ($m.mode -eq 'full' -and $m.until)
+    Answer @('C', $bak5, '3', '2', 'YES')
+    $m = Get-ArcadeMode $bak5
+    Check 'an owner can keep Full PC on' ($m.mode -eq 'full' -and -not $m.until)
+    Answer @('', '', '', '', '')
+    Check 'setup gives up after several empty answers' ((Has 'without changing anything') -and (Get-ArcadeMode $bak5).mode -eq 'full')
+    if ($env:SystemRoot) {
+        $refused = 0
+        foreach ($f in $env:SystemRoot, ($env:SystemDrive + '\'), $env:ProgramFiles) { try { Assert-FolderChoice $f @() } catch { $refused++ } }
+        Check 'folders that hold Windows cannot be chosen' ($refused -eq 3)
     }
 
     '-- devices'
