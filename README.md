@@ -1,8 +1,8 @@
 <div align="center">
 
-<p><img src="docs/images/banner.svg" width="1280" alt="Home Arcade Toolkit. Look first. Back up. Leave a way back."></p>
+<p><img src="docs/images/banner.svg" width="1280" alt="Home Arcade Toolkit. Fix it. Upgrade it. Make it yours."></p>
 
-**Skills and safety scripts that help an AI agent look after your home arcade, carefully.**
+**Let AI help you care for your home arcade, with a backup before every file change.**
 
 [![Automated tests on practice files](https://github.com/arsena/home-arcade-toolkit/actions/workflows/test.yml/badge.svg)](https://github.com/arsena/home-arcade-toolkit/actions/workflows/test.yml)
 [![Status: early version](docs/images/badge-status.svg)](#status)
@@ -13,11 +13,14 @@
 
 </div>
 
-Your arcade took a lot of money, time or love to set up. This toolkit teaches an AI agent to work on it the way a careful technician would.
+Your arcade took a lot of money, time or love to set up. Describe what you want in plain words, and an AI agent helps you do it the way a careful technician would.
 
-- **Made for** Extreme Home Arcades (EHA) Omega systems first, and other Windows arcades that run LaunchBox / Big Box.
-- **Works with** any agent that can read files and run commands, including Claude, Codex, Gemini CLI, Cursor and GitHub Copilot.
-- **Starts with** permission to look, and nothing else.
+- **Get back to playing.** Track down crashes, black screens, wrong buttons and games on the wrong screen.
+- **Make it better.** Add games, plan new parts, and take updates while keeping your own settings.
+- **Make it yours.** Build playlists, save high scores and get ready for party night.
+- **Stay in charge.** It starts with permission to look and nothing else, and asks before each change.
+
+**Made for** Extreme Home Arcades (EHA) Omega systems first, and other Windows arcades that run LaunchBox / Big Box. **Works with** any agent that can read files and run commands, including Claude, Codex, Gemini CLI, Cursor and GitHub Copilot.
 
 <a id="status"></a>
 
@@ -25,6 +28,8 @@ Your arcade took a lot of money, time or love to set up. This toolkit teaches an
 > **Early version, not yet run on a real arcade.** The scripts pass their automated tests on Windows with practice files. Start with the read-only checkup.
 
 ## How every job goes
+
+**Look first. Back up. Leave a way back.**
 
 <p align="center"><img src="docs/images/how-it-works.svg" width="848" alt="Look, back up, ask, change one thing, test. If it works, it is kept and logged. If not, it is undone."></p>
 
