@@ -1,0 +1,152 @@
+# Tests the safety scripts on a practice copy in a temporary folder. Touches nothing else.
+# Run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\Run-Tests.ps1
+$ErrorActionPreference = 'Stop'
+$scripts = Join-Path (Join-Path (Join-Path (Split-Path $PSScriptRoot) 'skills') 'arcade-safety') 'scripts'
+$engine = (Get-Process -Id $PID).Path
+$temp = [IO.Path]::GetTempPath().TrimEnd('\', '/')
+if ($env:RUNNER_TEMP) { $temp = $env:RUNNER_TEMP }
+$root = Join-Path $temp ('arcade kit [test] ' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$plain = Join-Path $temp ('arcade-kit-link-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$lb = Join-Path $root 'LaunchBox'; $data = Join-Path $lb 'Data'; $bak = Join-Path $root 'Backups'
+$script:passed = 0; $script:failed = 0; $script:out = ''; $script:code = 0
+
+function Run([string]$Name, [string[]]$Arguments) {
+    $all = @('-NoProfile')
+    if ($env:OS -eq 'Windows_NT') { $all += @('-ExecutionPolicy', 'Bypass') }
+    $all += @('-File', (Join-Path $scripts $Name)) + $Arguments
+    $script:out = (& $engine @all 2>&1 | Out-String); $script:code = $LASTEXITCODE
+}
+function Check([string]$What, [bool]$Ok) {
+    if ($Ok) { $script:passed++; "ok    $What" }
+    else { $script:failed++; "FAIL  $What`n      exit $($script:code): $($script:out)" }
+}
+function Put([string]$Path, [string]$Text) {
+    New-Item -ItemType Directory -Force -Path ([IO.Path]::GetDirectoryName($Path)) | Out-Null
+    [IO.File]::WriteAllText($Path, $Text)
+}
+function Has([string]$Pattern) { return $script:out -match $Pattern }
+function ChangeFolder { return ([regex]::Match($script:out, 'Change folder: (.+)').Groups[1].Value).Trim() }
+function Text([string]$Path) { return [IO.File]::ReadAllText($Path) }
+
+try {
+    foreach ($n in 'Settings', 'GameControllers', 'InputBindings') { Put (Join-Path $data "$n.xml") "<LaunchBox><$n>good</$n></LaunchBox>" }
+    Put (Join-Path (Join-Path $data 'Platforms') 'Arcade [1].xml') ('<LaunchBox>' + ('<Game/>' * 500) + '</LaunchBox>')
+    $settings = Join-Path $data 'Settings.xml'; $controllers = Join-Path $data 'GameControllers.xml'
+
+    '-- checking and backing up'
+    Run 'Test-LaunchBoxData.ps1' @('-LaunchBox', $lb)
+    Check 'healthy data passes' ($code -eq 0 -and (Has '4 files checked, 0 damaged'))
+    Run 'Backup-LaunchBoxData.ps1' @('-LaunchBox', $lb, '-BackupRoot', $bak)
+    Check 'healthy data is backed up' ($code -eq 0 -and (Has 'checked 4 files'))
+    $good = @(Get-ChildItem -LiteralPath (Join-Path $bak 'LaunchBox-Data') -Directory)[0].FullName
+    Check 'backup keeps subfolders and names with brackets' (Test-Path -LiteralPath (Join-Path (Join-Path (Join-Path $good 'files') 'Platforms') 'Arcade [1].xml'))
+    Run 'Backup-LaunchBoxData.ps1' @('-LaunchBox', $lb, '-BackupRoot', (Join-Path $lb 'Mine'))
+    Check 'backup inside LaunchBox is refused' ($code -eq 1 -and (Has 'inside LaunchBox'))
+    Run 'Backup-LaunchBoxData.ps1' @('-LaunchBox', $lb)
+    Check 'backup without a destination is refused' ($code -eq 1)
+
+    '-- damaged files'
+    [IO.File]::WriteAllBytes($settings, (New-Object byte[] 4096))
+    Put $controllers '<LaunchBox><unfinished>'
+    Run 'Test-LaunchBoxData.ps1' @('-LaunchBox', $lb)
+    Check 'blanked and cut-off files are both found' ($code -eq 2 -and (Has '2 damaged') -and (Has 'zero bytes'))
+    Run 'Backup-LaunchBoxData.ps1' @('-LaunchBox', $lb, '-BackupRoot', $bak)
+    Check 'damaged data is not stored as a good backup' ($code -eq 1 -and @(Get-ChildItem -LiteralPath (Join-Path $bak 'LaunchBox-Data')).Count -eq 1)
+    Run 'Backup-LaunchBoxData.ps1' @('-LaunchBox', $lb, '-BackupRoot', $bak, '-Evidence')
+    Check 'damaged state can be saved as evidence' ($code -eq 0 -and (Test-Path -LiteralPath (Join-Path $bak 'LaunchBox-Evidence')))
+
+    '-- restoring'
+    $from = Join-Path $good 'files'
+    $restore = @('-LaunchBox', $lb, '-BackupRoot', $bak, '-From', $from)
+    Put (Join-Path $data 'InputBindings.xml') '<LaunchBox>newer</LaunchBox>'
+    Run 'Restore-LaunchBoxData.ps1' $restore
+    Check 'restore only previews by default' ($code -eq 0 -and (Has 'only the plan') -and (Get-Item -LiteralPath $settings).Length -eq 4096)
+    $badSource = Join-Path $root 'bad'; Put (Join-Path $badSource 'Settings.xml') ''
+    Run 'Restore-LaunchBoxData.ps1' @('-LaunchBox', $lb, '-BackupRoot', $bak, '-From', $badSource, '-File', 'Settings.xml', '-Apply')
+    Check 'a damaged backup copy is refused' ($code -eq 1 -and (Has 'also damaged') -and (Get-Item -LiteralPath $settings).Length -eq 4096)
+    Run 'Restore-LaunchBoxData.ps1' ($restore + @('-File', '../../secret.xml', '-Apply'))
+    Check 'restore cannot leave the Data folder' ($code -eq 1 -and (Has 'outside the Data folder'))
+    Run 'Restore-LaunchBoxData.ps1' ($restore + '-Apply')
+    Check 'both damaged files are restored' ($code -eq 0 -and (Text $settings) -match 'good' -and (Text $controllers) -match 'good')
+    Check 'a healthy newer file is left alone' ((Text (Join-Path $data 'InputBindings.xml')) -match 'newer')
+
+    '-- tracked changes and undo'
+    $cfg = Join-Path $root 'mame cfg,1.cfg'; $new = Join-Path $root 'new.xml'; Put $cfg 'old buttons'
+    $start = @('-BackupRoot', $bak, '-Reason', 'Fix MK buttons, player 1!', '-Path', $cfg, '-NewPath', $new)
+    Run 'Start-ArcadeChange.ps1' $start
+    $c = ChangeFolder
+    Check 'a change starts, with an undo file' ($code -eq 0 -and (Test-Path -LiteralPath (Join-Path $c 'UNDO.cmd')))
+    Put $cfg 'new buttons'; Put $new '<a/>'
+    Run 'Complete-ArcadeChange.ps1' @('-ChangeFolder', $c)
+    Check 'the change is recorded' ($code -eq 0 -and (Has 'created') -and (Has 'changed'))
+    Run 'Undo-ArcadeChange.ps1' @('-ChangeFolder', $c)
+    Check 'undo only previews by default' ($code -eq 0 -and (Text $cfg) -eq 'new buttons')
+    Put $cfg 'changed later by a game'
+    Run 'Undo-ArcadeChange.ps1' @('-ChangeFolder', $c, '-Apply')
+    Check 'undo stops if a file changed again since' ($code -eq 3 -and (Text $cfg) -eq 'changed later by a game')
+    $saved = @(Get-ChildItem -LiteralPath (Join-Path $c 'before'))[0].FullName
+    Put $saved 'tampered'
+    Run 'Undo-ArcadeChange.ps1' @('-ChangeFolder', $c, '-Apply', '-Force')
+    Check 'undo stops if its saved copy is damaged' ($code -eq 1 -and (Text $cfg) -eq 'changed later by a game')
+    Put $saved 'old buttons'
+    $scriptsBefore = $scripts; $scripts = Join-Path $c 'tool'
+    Run 'Undo-ArcadeChange.ps1' @('-ChangeFolder', $c, '-Apply', '-Force')
+    $scripts = $scriptsBefore
+    Check 'the undo stored with the change works by itself' ($code -eq 0 -and (Text $cfg) -eq 'old buttons' -and -not (Test-Path -LiteralPath $new))
+    $kept = @(Get-ChildItem -LiteralPath $c -Recurse -File | Where-Object { $_.DirectoryName -match 'before-undo' })
+    Check 'undo keeps what it replaced' ($kept.Count -eq 2)
+    Run 'Undo-ArcadeChange.ps1' @('-ChangeFolder', $c, '-Apply')
+    Check 'undoing twice does nothing' ($code -eq 0 -and (Has 'nothing to undo'))
+
+    '-- refusals'
+    Run 'Start-ArcadeChange.ps1' @('-BackupRoot', $bak, '-Reason', 'x', '-Path', $data)
+    Check 'a whole folder is refused' ($code -eq 1 -and (Has 'is a folder'))
+    Run 'Start-ArcadeChange.ps1' @('-BackupRoot', $bak, '-Reason', 'x', '-Path', (Join-Path $root 'typo.cfg'))
+    Check 'a file that does not exist is refused' ($code -eq 1)
+    $me = (Get-Process -Id $PID).ProcessName
+    Run 'Start-ArcadeChange.ps1' @('-BackupRoot', $bak, '-Reason', 'x', '-Path', $cfg, '-MustBeClosed', "other|$me")
+    Check 'work is refused while a named program is open' ($code -eq 1 -and (Has 'is running'))
+    if ($env:SystemRoot) {
+        Run 'Start-ArcadeChange.ps1' @('-BackupRoot', $bak, '-Reason', 'x', '-Path', (Join-Path $env:SystemRoot 'win.ini'))
+        Check 'a Windows file is refused' ($code -eq 1 -and (Has 'belongs to Windows'))
+        $linkType = 'Junction'
+    }
+    else { $linkType = 'SymbolicLink' }
+    # New-Item cannot make a link to a path with brackets, so this uses a plain folder.
+    $real = Join-Path $plain 'real'; $link = Join-Path $plain 'link'; Put (Join-Path $real 'Settings.xml') '<a/>'
+    New-Item -ItemType $linkType -Path $link -Value $real -ErrorAction SilentlyContinue | Out-Null
+    if (Test-Path -LiteralPath (Join-Path $link 'Settings.xml')) {
+        Run 'Start-ArcadeChange.ps1' @('-BackupRoot', $bak, '-Reason', 'x', '-Path', (Join-Path $link 'Settings.xml'))
+        Check 'a path through a link is refused' ($code -eq 1 -and (Has 'is a link'))
+    }
+    else { 'skip  a path through a link (could not make a link here)' }
+
+    '-- keeping the right backups'
+    1..4 | ForEach-Object { Run 'Backup-LaunchBoxData.ps1' @('-LaunchBox', $lb, '-BackupRoot', $bak, '-Keep', '1') }
+    $sets = Join-Path $bak 'LaunchBox-Data'
+    Check 'at least 3 backups are always kept' ($code -eq 0 -and @(Get-ChildItem -LiteralPath $sets).Count -eq 3)
+    Put (Join-Path (Join-Path $data 'Platforms') 'Arcade [1].xml') '<LaunchBox/>'
+    Run 'Backup-LaunchBoxData.ps1' @('-LaunchBox', $lb, '-BackupRoot', $bak, '-Keep', '1')
+    Check 'a suspiciously small backup removes nothing' ($code -eq 0 -and (Has 'less than half') -and @(Get-ChildItem -LiteralPath $sets).Count -eq 4)
+
+    '-- emulator settings'
+    $emu = Join-Path $root 'MAME'; Put (Join-Path (Join-Path $emu 'cfg') 'a.cfg') 'x'; Put (Join-Path $emu 'game.zip') 'rom'
+    Run 'Backup-ArcadeSettings.ps1' @('-Folder', $emu, '-BackupRoot', $bak)
+    Check 'settings are copied and games are not' ($code -eq 0 -and (Has 'checked 1 settings'))
+    Run 'Backup-ArcadeSettings.ps1' @('-Folder', $root, '-BackupRoot', $bak)
+    Check 'a folder that holds the backups is refused' ($code -eq 1 -and (Has 'copy itself'))
+
+    '-- report'
+    Run 'Get-ArcadeReport.ps1' @('-LaunchBox', $lb, '-BackupRoot', $bak)
+    Check 'the report runs to the end' ($code -eq 0 -and (Has '4 files checked, 0 damaged') -and (Has 'backup\(s\) of LaunchBox data'))
+    if ($env:OS -eq 'Windows_NT') { $script:out }
+}
+finally {
+    if (Test-Path -LiteralPath (Join-Path $plain 'link')) { (Get-Item -LiteralPath (Join-Path $plain 'link') -Force).Delete() }
+    foreach ($folder in $root, $plain) {
+        if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
+    }
+}
+''
+"$passed passed, $failed failed"
+if ($failed) { exit 1 }

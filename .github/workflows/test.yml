@@ -1,0 +1,19 @@
+name: Test
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skills
+        run: python tests/check_skills.py
+      - name: Scripts in Windows PowerShell 5.1
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\Run-Tests.ps1
+      - name: Scripts in PowerShell 7
+        shell: cmd
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File tests\Run-Tests.ps1

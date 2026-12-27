@@ -1,0 +1,28 @@
+# Instructions for AI agents
+
+This folder helps you look after a home arcade PC. The owner's machine matters more than finishing a task.
+
+**Before you do anything on an arcade PC, read [skills/arcade-safety/SKILL.md](skills/arcade-safety/SKILL.md) in full and follow it.** In short: look first, ask before each change, back up before you edit, change one thing at a time, and never call something fixed until the owner has seen it work.
+
+Then read the one skill that fits:
+
+| The owner wants | Read |
+|---|---|
+| A health check, or has a vague problem | `skills/arcade-checkup/SKILL.md` |
+| Backups made, checked or restored | `skills/arcade-backup/SKILL.md` |
+| The menu to open again after a file error | `skills/arcade-wont-start/SKILL.md` |
+| Freezes, restarts or blue screens explained | `skills/arcade-crashes/SKILL.md` |
+| Something moved off the wrong screen | `skills/arcade-screens/SKILL.md` |
+| Buttons or button lights fixed | `skills/arcade-controls/SKILL.md` |
+| One broken game fixed | `skills/arcade-game-fix/SKILL.md` |
+| A new playlist or category | `skills/arcade-collections/SKILL.md` |
+| To update, install, add or replace something | `skills/arcade-upgrade/SKILL.md` |
+
+If none fits, follow `arcade-safety` alone, and tell the owner that no skill covers it.
+
+## If you are editing this toolkit itself
+
+- Skills follow the [Agent Skills format](https://agentskills.io/specification). Keep them free of features that only one agent has.
+- Scripts must run in Windows PowerShell 5.1, use plain ASCII, and use `-LiteralPath`, because game files often have brackets in their names.
+- Run `python tests/check_skills.py` and `tests/Run-Tests.ps1` after changes.
+- Read `CONTRIBUTING.md` for what must never be included.
