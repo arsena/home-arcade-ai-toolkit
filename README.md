@@ -23,6 +23,8 @@ It is written first for **Extreme Home Arcades (EHA) Omega** systems, and also f
 | [arcade-upgrade](skills/arcade-upgrade/SKILL.md) | "Should I update my graphics driver?" |
 | [arcade-audit](skills/arcade-audit/SKILL.md) | "What have I changed since I got this machine?" |
 | [arcade-vendor-update](skills/arcade-vendor-update/SKILL.md) | "There's an Omega update. Don't let me lose my settings." |
+| [arcade-new-games](skills/arcade-new-games/SKILL.md) | "I bought a game on Steam. Put it on my arcade." |
+| [arcade-hardware](skills/arcade-hardware/SKILL.md) | "Will a bigger drive or a new graphics card fit?" |
 | [arcade-party-night](skills/arcade-party-night/SKILL.md) | "Friends are coming Saturday. Get the arcade ready." |
 | [arcade-player-order](skills/arcade-player-order/SKILL.md) | "Player 1 and 2 swapped after a restart." |
 | [arcade-light-guns](skills/arcade-light-guns/SKILL.md) | "My second gun aims too far left." |

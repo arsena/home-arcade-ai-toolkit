@@ -55,6 +55,23 @@ Write-Section 'Windows and hardware' {
     Get-CimInstance Win32_VideoController | ForEach-Object { "Graphics: $($_.Name), driver $($_.DriverVersion)" }
 }
 
+Write-Section 'Room for upgrades' {
+    $modules = @(Get-CimInstance Win32_PhysicalMemory)
+    $board = @(Get-CimInstance Win32_PhysicalMemoryArray)
+    $slots = ($board | Measure-Object -Property MemoryDevices -Sum).Sum
+    "Memory slots: $slots, in use: $($modules.Count). The PC reports this, so check the board's manual too."
+    $modules | ForEach-Object { "  $([Math]::Round($_.Capacity / 1GB)) GB at $($_.Speed), part $(([string]$_.PartNumber).Trim())" }
+    $used = @([IO.DriveInfo]::GetDrives() | ForEach-Object { $_.Name.Substring(0, 1) })
+    "Drive letters not in use now: $((@('DEFGHIJKLMNOPQRSTUVWXYZ'.ToCharArray() | Where-Object { $used -notcontains [string]$_ })) -join ' ')"
+    'NOT CHECKED: power supply, space, free cables and ports, cooling. Look at the machine for these.'
+}
+
+Write-Section 'Devices with a problem' {
+    $bad = @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode <> 0')
+    if ($bad.Count -eq 0) { 'None reported by Windows.' }
+    $bad | ForEach-Object { "$($_.Name): Windows error code $($_.ConfigManagerErrorCode)" }
+}
+
 Write-Section 'Drives' {
     Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | ForEach-Object {
         $disk = Get-DiskNumberForPath ($_.DeviceID + '\')

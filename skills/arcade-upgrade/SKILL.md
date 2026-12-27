@@ -1,9 +1,9 @@
 ---
 name: arcade-upgrade
-description: Plan and carry out careful upgrades to a home arcade PC, such as graphics drivers, LaunchBox or emulator updates, new controllers, light guns, bigger drives or expansion packs, with a way back at each stage. Use before the owner updates, installs, adds or replaces anything.
+description: Plan and carry out careful software upgrades on a home arcade PC, such as graphics drivers, Windows updates, new programs, and LaunchBox or emulator updates, with a way back at each stage. Use before the owner updates or installs software. New parts, new games and maker updates have their own skills.
 license: MIT
 ---
-# Upgrades
+# Software upgrades
 
 Load `arcade-safety` first. If it isn't available, stay read-only and tell the owner.
 
@@ -27,10 +27,9 @@ A working arcade doesn't need the newest version of everything. First ask what t
 - **LaunchBox and Big Box:** back up layer 1 first. Themes and add-ons can break after a major version. Past installers are kept in `LaunchBox\Updates`.
 - **Emulators:** put the new version in its own folder on the owner's drive, leave the original where it is, and test with a few games. Game sets are tied to emulator versions, so MAME updates often stop games from working.
 - **Windows updates:** EHA ships with them off. Turning them on is the owner's decision, with an image first.
-- **New games:** keep them in a folder on the owner's drive. When adding them to LaunchBox, choose to use the files where they are, not to copy or move them into the LaunchBox folder. Only the menu entry goes on the original drive. Back up layer 1 first.
+- **New games:** use `arcade-new-games`.
 - **Programs and tools:** ask if one is really needed. Prefer a version that runs from its own folder on the owner's drive.
-- **Controllers and light guns:** add one device at a time. Adding one can change the player order, so record it before.
-- **Drives:** the owner does the hardware work with the PC off and unplugged, after taking photos of every cable. Never change a drive letter that games depend on. Identify drives by name and size, never by position in a list.
+- **New parts, such as drives, memory, controllers and screens:** use `arcade-hardware`.
 
 ## Afterward
 

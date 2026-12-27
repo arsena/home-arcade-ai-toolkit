@@ -25,7 +25,9 @@ Then read the one skill that fits:
 | High scores saved, restored or compared | `skills/arcade-high-scores/SKILL.md` |
 | To know what was customized or changed | `skills/arcade-audit/SKILL.md` |
 | A vendor update or patch without losing their settings | `skills/arcade-vendor-update/SKILL.md` |
-| To update, install, add or replace something | `skills/arcade-upgrade/SKILL.md` |
+| New games on the menu | `skills/arcade-new-games/SKILL.md` |
+| To buy, fit or set up a new part | `skills/arcade-hardware/SKILL.md` |
+| To update or install software | `skills/arcade-upgrade/SKILL.md` |
 
 If none fits, follow `arcade-safety` alone, and tell the owner that no skill covers it.
 
