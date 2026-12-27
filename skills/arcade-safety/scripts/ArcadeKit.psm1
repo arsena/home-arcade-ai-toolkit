@@ -200,6 +200,15 @@ function Assert-AppsClosed {
     }
 }
 
+function Get-Sha256 {
+    # Uses .NET directly. Get-FileHash can go missing when PowerShell 5.1 is started from PowerShell 7.
+    param([string]$Path)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $stream = New-Object IO.FileStream($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+    try { return [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '') }
+    finally { $stream.Dispose(); $sha.Dispose() }
+}
+
 function Copy-Verified {
     # Copies through a temporary file, then checks the copy before it takes the real name.
     param([string]$Source, [string]$Destination)
@@ -210,8 +219,8 @@ function Copy-Verified {
     $temporary = $Destination + '.arcadekit-tmp'
     try {
         Copy-Item -LiteralPath $Source -Destination $temporary -Force -ErrorAction Stop
-        $want = (Get-FileHash -LiteralPath $Source -Algorithm SHA256 -ErrorAction Stop).Hash
-        $got = (Get-FileHash -LiteralPath $temporary -Algorithm SHA256 -ErrorAction Stop).Hash
+        $want = Get-Sha256 $Source
+        $got = Get-Sha256 $temporary
         if ($want -ne $got) { throw "The copy of $Source did not match the original." }
         Move-Item -LiteralPath $temporary -Destination $Destination -Force -ErrorAction Stop
     }
@@ -224,7 +233,7 @@ function Copy-Verified {
 function Get-HashOrNull {
     param([string]$Path)
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $null }
-    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256 -ErrorAction Stop).Hash
+    return Get-Sha256 $Path
 }
 
 function Write-Json {
@@ -366,6 +375,9 @@ function New-ArcadeChange {
     }
     $cmd = @(
         '@echo off'
+        'setlocal'
+        'rem Lets Windows PowerShell find its own parts, whatever started this file.'
+        'set "PSModulePath="'
         'rem Shows what would be put back, then asks before doing it.'
         'set "PS=powershell -NoProfile -ExecutionPolicy Bypass -File"'
         '%PS% "%~dp0tool\Undo-ArcadeChange.ps1" -ChangeFolder "%~dp0."'
