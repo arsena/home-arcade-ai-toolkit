@@ -1,4 +1,4 @@
-# Shared functions for the Home Arcade Toolkit.
+# Shared functions for the Home Arcade AI Toolkit.
 # Works in Windows PowerShell 5.1 (built into Windows 10 and 11) and PowerShell 7.
 # Nothing in this module changes a file unless a calling script asks it to.
 

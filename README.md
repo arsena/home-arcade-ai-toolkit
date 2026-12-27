@@ -1,8 +1,8 @@
 <div align="center">
 
-<p><img src="docs/images/banner.svg" width="1280" alt="Home Arcade Toolkit. Fix it. Upgrade it. Make it yours."></p>
+<p><img src="docs/images/banner.svg" width="1280" alt="Home Arcade AI Toolkit. Take charge of your arcade."></p>
 
-**Let AI help you care for your home arcade, with a backup before every file change.**
+**Fix it, upgrade it and make it yours, with an AI agent that backs up every file before changing it.**
 
 [![Automated tests on practice files](https://github.com/arsena/home-arcade-toolkit/actions/workflows/test.yml/badge.svg)](https://github.com/arsena/home-arcade-toolkit/actions/workflows/test.yml)
 [![Status: early version](docs/images/badge-status.svg)](#status)
@@ -13,7 +13,7 @@
 
 </div>
 
-Your arcade took a lot of money, time or love to set up. Describe what you want in plain words, and an AI agent helps you do it the way a careful technician would.
+This toolkit teaches an AI agent to look after your home arcade the way a careful technician would. Describe what you want in plain words, and it helps you do it.
 
 - **Get back to playing.** Track down crashes, black screens, wrong buttons and games on the wrong screen.
 - **Make it better.** Add games, plan new parts, and take updates while keeping your own settings.
