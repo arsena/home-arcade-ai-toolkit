@@ -69,7 +69,11 @@ Write-Section 'Room for upgrades' {
 Write-Section 'Devices with a problem' {
     $bad = @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode <> 0')
     if ($bad.Count -eq 0) { 'None reported by Windows.' }
-    $bad | ForEach-Object { "$($_.Name): Windows error code $($_.ConfigManagerErrorCode)" }
+    $bad | ForEach-Object {
+        $name = if ($_.Name) { $_.Name } else { "Unnamed device ($($_.DeviceID))" }
+        $hint = if ($_.ConfigManagerErrorCode -eq 28) { ' (no driver installed)' } else { '' }
+        "${name}: Windows error code $($_.ConfigManagerErrorCode)$hint"
+    }
 }
 
 Write-Section 'Drives' {
