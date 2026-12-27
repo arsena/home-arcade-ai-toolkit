@@ -15,7 +15,7 @@ If the update has already run, start at [After](#after).
 
 ### 1. List what the owner changed
 
-Keep the list in the owner's backup folder as `MY-SETUP.md`. For each item, write what it is, where it lives, why they want it, and how to put it back. Start with `Get-ArcadeChangeStatus.ps1`, which shows every change made with this toolkit. Then read `ARCADE-NOTES.md`, and ask about the rest:
+Keep the list in the owner's backup folder as `MY-SETUP.md`. For each item, write what it is, where it lives, why they want it, and how to put it back. Start with `Get-ArcadeChangeStatus.ps1`, which shows every change made with this toolkit. Then read the audit log and `ARCADE-NOTES.md`. If a lot was changed before the toolkit came along, use `arcade-audit` to estimate it and have the owner confirm. Ask about the rest:
 
 | Personal change | Often lives in |
 |---|---|
@@ -81,7 +81,7 @@ Tell the owner what the update brings, what it may undo, how you'll put it back,
    | Not sure | Leave the maker's version, and ask |
 
 5. **Put things back one at a time**, each as a tracked change, and test each one. Start with what the owner misses most.
-6. Update `MY-SETUP.md` and make a last backup.
+6. Log the update with `Add-ArcadeLogEntry.ps1 -Kind maker-update`, update `MY-SETUP.md`, make a last backup, and save a new starting point with `Save-ArcadeBaseline.ps1`.
 
 ### Don't restore the old folder over the new one
 

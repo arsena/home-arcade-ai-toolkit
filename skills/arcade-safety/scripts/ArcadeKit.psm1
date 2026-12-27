@@ -391,6 +391,7 @@ function New-ArcadeChange {
         'pause'
     ) -join "`r`n"
     [IO.File]::WriteAllText((Join-Path $folder 'UNDO.cmd'), $cmd + "`r`n", [Text.Encoding]::ASCII)
+    Add-ChangeToLog $folder 'change started' $Reason @($entries | ForEach-Object { $_.path })
     return $folder
 }
 
@@ -416,6 +417,7 @@ function Complete-ArcadeChangeRecord {
     }
     $change.completed = (Get-Date).ToString('o')
     Write-Json $change (Join-Path $ChangeFolder $script:ManifestName)
+    Add-ChangeToLog $ChangeFolder 'change' $change.reason @($result | ForEach-Object { "$($_.Path) ($($_.State))" })
     return $result
 }
 
@@ -435,6 +437,302 @@ function Compare-ArcadeDevice {
         else { "no longer connected: $($old.name) $($old.id)" }
     }
     foreach ($new in $added) { "newly connected: $($new.name) $($new.id)" }
+}
+
+# --- Audit log -------------------------------------------------------------
+
+function Get-PropertyOrNull {
+    param($Object, [string]$Name)
+    if ($null -eq $Object) { return $null }
+    $property = $Object.PSObject.Properties[$Name]
+    if ($property) { return $property.Value }
+    return $null
+}
+
+function Get-AuditFolder {
+    param([string]$BackupRoot)
+    return (Join-Path $BackupRoot 'Audit')
+}
+
+function Read-ArcadeLog {
+    param([string]$BackupRoot)
+    $file = Join-Path (Get-AuditFolder $BackupRoot) 'audit-log.jsonl'
+    if (-not (Test-Path -LiteralPath $file)) { return }
+    $number = 0
+    foreach ($line in [IO.File]::ReadAllLines($file)) {
+        $number++
+        if (-not $line.Trim()) { continue }
+        try { $line | ConvertFrom-Json }
+        catch {
+            [pscustomobject]@{ logged = '(unreadable)'; happened = $null; kind = 'damaged line'; what = "Line $number of the log could not be read"
+                where = @(); before = $null; after = $null; undo = $null; basis = $null }
+        }
+    }
+}
+
+function Format-ArcadeLogEntry {
+    param($Entry)
+    $date = $Entry.logged
+    if ($Entry.happened) { $date = "$($Entry.happened) (logged $($Entry.logged))" }
+    "$date  [$($Entry.kind)] $($Entry.what)"
+    foreach ($place in @($Entry.where)) { if ($place) { "    where: $place" } }
+    foreach ($name in 'before', 'after', 'undo', 'basis') {
+        $value = Get-PropertyOrNull $Entry $name
+        if ($value) { "    ${name}: $value" }
+    }
+}
+
+function Add-ArcadeLog {
+    # Entries are only ever added. The text copy is remade from them each time.
+    param([string]$BackupRoot, [string]$Kind, [string]$What, [string[]]$Where, [string]$Before, [string]$After,
+        [string]$Undo, [string]$Basis, [string]$Happened)
+    $folder = Get-AuditFolder $BackupRoot
+    if (-not (Test-Path -LiteralPath $folder)) { New-Item -ItemType Directory -Path $folder -Force | Out-Null }
+    $entry = [pscustomobject]@{
+        logged = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss'); happened = $Happened; kind = $Kind; what = $What
+        where = @($Where | Where-Object { $_ }); before = $Before; after = $After; undo = $Undo; basis = $Basis
+    }
+    $utf8 = New-Object Text.UTF8Encoding($false)
+    [IO.File]::AppendAllText((Join-Path $folder 'audit-log.jsonl'), (($entry | ConvertTo-Json -Depth 4 -Compress) + "`r`n"), $utf8)
+    $text = @('What was changed on this arcade, oldest first. This file is remade each time, so do not edit it.', '')
+    foreach ($e in @(Read-ArcadeLog $BackupRoot)) { $text += @(Format-ArcadeLogEntry $e) }
+    [IO.File]::WriteAllText((Join-Path $folder 'AUDIT-LOG.txt'), (($text -join "`r`n") + "`r`n"), $utf8)
+}
+
+function Add-ChangeToLog {
+    # A log that cannot be written must not stop an undo, but it must be said.
+    param([string]$ChangeFolder, [string]$Kind, [string]$What, [string[]]$Where)
+    try {
+        $parent = [IO.Path]::GetDirectoryName($ChangeFolder.TrimEnd('\', '/'))
+        if ([IO.Path]::GetFileName($parent) -ne 'Changes') { throw 'the change folder was moved out of the backup folder' }
+        $undo = $null
+        if ($Kind -ne 'undo') { $undo = Join-Path $ChangeFolder 'UNDO.cmd' }
+        Add-ArcadeLog -BackupRoot ([IO.Path]::GetDirectoryName($parent)) -Kind $Kind -What $What -Where $Where -Undo $undo -Basis 'recorded by the toolkit'
+    }
+    catch { Write-Warning "This was not added to the audit log: $($_.Exception.Message)" }
+}
+
+# --- Starting point and comparison ------------------------------------------
+
+function Get-RegistryValueList {
+    param([string]$Key)
+    if (-not (Test-Path -LiteralPath $Key)) { return }
+    $item = Get-Item -LiteralPath $Key
+    foreach ($name in $item.GetValueNames()) {
+        [pscustomobject]@{ key = "$Key\$name"; value = [string]$item.GetValue($name); date = $null }
+    }
+}
+
+function Get-StartupItem {
+    foreach ($key in 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run',
+        'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run') { Get-RegistryValueList $key }
+    foreach ($name in 'Startup', 'CommonStartup') {
+        $folder = [Environment]::GetFolderPath($name)
+        if ($folder -and (Test-Path -LiteralPath $folder)) {
+            Get-ChildItem -LiteralPath $folder -File -Force | Where-Object { $_.Name -ne 'desktop.ini' } | ForEach-Object {
+                [pscustomobject]@{ key = $_.FullName; value = (Get-HashOrNull $_.FullName); date = $_.CreationTime.ToString('yyyy-MM-dd HH:mm:ss') }
+            }
+        }
+    }
+}
+
+function Get-OwnTask {
+    # Leaves out the tasks that come with Windows.
+    Get-ScheduledTask -ErrorAction Stop | Where-Object { $_.TaskPath -notlike '\Microsoft\*' } | ForEach-Object {
+        $actions = @($_.Actions | ForEach-Object { "$(Get-PropertyOrNull $_ 'Execute') $(Get-PropertyOrNull $_ 'Arguments')".Trim() }) -join '; '
+        $date = $null; $parsed = [datetime]::MinValue
+        if ($_.Date -and [datetime]::TryParse([string]$_.Date, [ref]$parsed)) { $date = $parsed.ToString('yyyy-MM-dd HH:mm:ss') }
+        [pscustomobject]@{ key = $_.TaskPath + $_.TaskName; value = "$actions (on: $($_.Settings.Enabled))"; date = $date }
+    }
+}
+
+function Get-InstalledProgram {
+    $seen = @{}
+    foreach ($key in 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall',
+        'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall') {
+        if (-not (Test-Path -LiteralPath $key)) { continue }
+        foreach ($sub in Get-ChildItem -LiteralPath $key) {
+            $name = $sub.GetValue('DisplayName')
+            if (-not $name -or $sub.GetValue('SystemComponent') -eq 1 -or $seen.ContainsKey($name)) { continue }
+            $seen[$name] = $true
+            $date = $null
+            if ([string]$sub.GetValue('InstallDate') -match '^(\d{4})(\d{2})(\d{2})$') { $date = "$($Matches[1])-$($Matches[2])-$($Matches[3]) 00:00:00" }
+            [pscustomobject]@{ key = [string]$name; value = [string]$sub.GetValue('DisplayVersion'); date = $date }
+        }
+    }
+}
+
+function Get-DriveList {
+    # The hidden folder Windows makes on a drive shows roughly when it was formatted.
+    foreach ($d in Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' -ErrorAction Stop) {
+        $date = $null
+        $marker = Get-Item -LiteralPath ($d.DeviceID + '\System Volume Information') -Force -ErrorAction SilentlyContinue
+        if ($marker) { $date = $marker.CreationTime.ToString('yyyy-MM-dd HH:mm:ss') }
+        [pscustomobject]@{ key = $d.DeviceID; value = "$($d.VolumeName), $([Math]::Round($d.Size / 1GB)) GB"; date = $date }
+    }
+}
+
+function Get-BasicSetting {
+    $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
+    [pscustomobject]@{ key = 'Windows build'; value = [string]$os.BuildNumber; date = $null }
+    Add-Type -AssemblyName System.Windows.Forms -ErrorAction Stop
+    $screens = @([Windows.Forms.Screen]::AllScreens | Sort-Object { $_.Bounds.X }, { $_.Bounds.Y } | ForEach-Object {
+            $main = ''; if ($_.Primary) { $main = ' main' }
+            "$($_.Bounds.Width)x$($_.Bounds.Height) at $($_.Bounds.X),$($_.Bounds.Y)$main" })
+    [pscustomobject]@{ key = 'Screens'; value = ($screens -join '; '); date = $null }
+}
+
+$script:SettingExtensions = '.ini', '.cfg', '.xml', '.json', '.opt', '.conf', '.config', '.lay', '.ipc', '.cmd', '.bat', '.ps1', '.vbs', '.ahk'
+
+function Get-AuditFile {
+    # LaunchBox's Data folder, plus small settings files in the folders the owner names.
+    param([string]$LaunchBox, [string[]]$Folder, [switch]$NoHash)
+    $sources = @()
+    if ($LaunchBox) { $sources += (Join-Path $LaunchBox 'Data') }
+    $sources += @(Split-PathList $Folder)
+    $seen = @{}
+    foreach ($source in $sources) {
+        Assert-FullPath $source
+        # Everything in LaunchBox's Data folder counts, whatever its type.
+        $everything = $LaunchBox -and $source -eq (Join-Path $LaunchBox 'Data')
+        if (-not (Test-Path -LiteralPath $source -PathType Container)) { throw "Folder not found: $source" }
+        if ([IO.Path]::GetPathRoot($source).TrimEnd('\', '/') -eq $source.TrimEnd('\', '/')) { throw "Give a program's own folder, not a whole drive: $source" }
+        foreach ($file in Get-ChildItem -LiteralPath $source -Recurse -File -Force) {
+            if ($seen.ContainsKey($file.FullName)) { continue }
+            if (-not $everything -and
+                ($script:SettingExtensions -notcontains $file.Extension -or $file.Length -gt 5MB)) { continue }
+            $seen[$file.FullName] = $true
+            $hash = $null
+            if (-not $NoHash) { $hash = Get-HashOrNull $file.FullName }
+            [pscustomobject]@{ key = $file.FullName; value = $hash
+                created = $file.CreationTime.ToString('yyyy-MM-dd HH:mm:ss'); modified = $file.LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss') }
+        }
+    }
+}
+
+function Get-WindowsState {
+    # A part that cannot be read is listed, so it is never mistaken for "no change".
+    $state = [ordered]@{}; $problems = @()
+    $parts = [ordered]@{ startup = { Get-StartupItem }; tasks = { Get-OwnTask }; programs = { Get-InstalledProgram }; drives = { Get-DriveList }; settings = { Get-BasicSetting } }
+    foreach ($name in $parts.Keys) {
+        try {
+            if (-not $env:SystemRoot) { throw 'this is not Windows' }
+            $state[$name] = @(& $parts[$name])
+        }
+        catch { $state[$name] = $null; $problems += "${name}: $($_.Exception.Message)" }
+    }
+    return [pscustomobject]@{ parts = [pscustomobject]$state; notChecked = $problems }
+}
+
+function Test-HasPart {
+    # An empty list was checked and found empty. Only a missing or null part was not checked.
+    param($Object, [string]$Name)
+    $property = $Object.PSObject.Properties[$Name]
+    return ($null -ne $property -and $null -ne $property.Value)
+}
+
+function Compare-KeyedList {
+    param([object[]]$Before, [object[]]$Now)
+    $old = @{}; $new = @{}
+    foreach ($item in @($Before)) { if ($item) { $old[$item.key] = $item } }
+    foreach ($item in @($Now)) { if ($item) { $new[$item.key] = $item } }
+    foreach ($key in @($new.Keys | Sort-Object)) {
+        if (-not $old.ContainsKey($key)) { [pscustomobject]@{ change = 'new'; key = $key; before = $null; after = $new[$key].value } }
+        elseif ($old[$key].value -ne $new[$key].value) { [pscustomobject]@{ change = 'different'; key = $key; before = $old[$key].value; after = $new[$key].value } }
+    }
+    foreach ($key in @($old.Keys | Sort-Object)) {
+        if (-not $new.ContainsKey($key)) { [pscustomobject]@{ change = 'gone'; key = $key; before = $old[$key].value; after = $null } }
+    }
+}
+
+function Get-KnownReason {
+    # Explains a difference from the toolkit's own records, or returns $null.
+    param($Difference, [object[]]$Change, [object[]]$Log)
+    $sameFile = $null; $reverted = $null
+    foreach ($record in @($Change)) {
+        if (-not $record) { continue }
+        foreach ($file in @($record.files)) {
+            if ($file.path -ne $Difference.key) { continue }
+            if ($record.completed -and $file.after -eq $Difference.after) { return "toolkit change: $($record.reason)" }
+            $sameFile = $record.reason
+            if ($record.completed -and $file.before -eq $Difference.after) { $reverted = $record.reason }
+        }
+    }
+    foreach ($entry in @($Log)) {
+        if (-not $entry -or $entry.kind -in 'change', 'change started') { continue }
+        if ($entry.kind -eq 'undo' -and -not $reverted) { continue }
+        if (@($entry.where) -contains $Difference.key) { return "logged: $($entry.what)" }
+    }
+    if ($reverted) { return "PARTLY KNOWN: back to how it was before a toolkit change ($reverted)" }
+    if ($sameFile) { return "PARTLY KNOWN: changed by the toolkit ($sameFile), and by something else too" }
+    return $null
+}
+
+function Test-ChangesByItself {
+    # Files that LaunchBox and the emulators rewrite in normal use.
+    param([string]$Path)
+    $name = [IO.Path]::GetFileName($Path)
+    return ($Path -match '[\\/]Data[\\/]Platforms[\\/]' -or $name -in 'ListCache.xml', 'default.cfg' -or $Path -match '[\\/]cfg[\\/][^\\/]+\.cfg$')
+}
+
+function Get-ChangeRecord {
+    param([string]$BackupRoot)
+    $folder = Join-Path $BackupRoot 'Changes'
+    if (-not (Test-Path -LiteralPath $folder)) { return }
+    foreach ($sub in Get-ChildItem -LiteralPath $folder -Directory | Sort-Object Name -Descending) {
+        try { Read-ArcadeChange $sub.FullName } catch { Write-Warning "Could not read the change record $($sub.Name)" }
+    }
+}
+
+# --- Estimate since delivery -------------------------------------------------
+
+function Get-FileEvidence {
+    # Judges files by date alone. Dates can mislead, so nothing here is called strong evidence.
+    param([object[]]$File, [datetime]$Delivered, [int]$BatchSize = 25)
+    $limit = $Delivered.Date.AddDays(1).ToString('yyyy-MM-dd HH:mm:ss')
+    $later = @($File | Where-Object { $_ -and ($_.created -ge $limit -or $_.modified -ge $limit) })
+    $days = @{}
+    foreach ($f in $later) {
+        $day = $f.modified; if ($f.created -ge $limit) { $day = $f.created }
+        $day = $day.Substring(0, 10)
+        if (-not $days.ContainsKey($day)) { $days[$day] = New-Object Collections.ArrayList }
+        [void]$days[$day].Add($f)
+    }
+    foreach ($day in @($days.Keys | Sort-Object)) {
+        $set = $days[$day].ToArray()
+        if ($set.Count -ge $BatchSize) {
+            [pscustomobject]@{ sure = 'weak'; kind = 'files'; date = $day; what = "$($set.Count) files added or changed on one day"
+                why = 'So many at once suggests a maker update, an expansion, a copy or a program, not hand edits'; where = [IO.Path]::GetDirectoryName($set[0].key) + ' and others' }
+            continue
+        }
+        foreach ($f in $set) {
+            if ($f.created -ge $limit -and $f.modified -ge $limit) {
+                $sure = 'medium'; $what = 'File made after delivery'; $why = 'Both of its dates are after delivery'
+            }
+            elseif ($f.created -ge $limit) {
+                $sure = 'weak'; $what = 'Older file put here after delivery'; $why = 'It was made before delivery but arrived in this place later, for example by copying or an update'
+            }
+            else { $sure = 'medium'; $what = 'File edited after delivery'; $why = 'It was there at delivery and saved again later' }
+            if (Test-ChangesByItself $f.key) { $sure = 'weak'; $why += '. This kind of file is also rewritten in normal use' }
+            [pscustomobject]@{ sure = $sure; kind = 'files'; date = $day; what = $what; why = $why; where = $f.key }
+        }
+    }
+}
+
+function Get-DatedEvidence {
+    # Programs, startup items, tasks and drives that carry a date of their own.
+    param([object[]]$Item, [string]$Kind, [datetime]$Delivered)
+    $limit = $Delivered.Date.AddDays(1).ToString('yyyy-MM-dd HH:mm:ss')
+    foreach ($i in @($Item)) {
+        if (-not $i -or -not $i.date -or $i.date -lt $limit) { continue }
+        switch ($Kind) {
+            'programs' { $sure = 'medium'; $what = "Program installed or updated: $($i.key) $($i.value)"; $why = 'Windows records this date. An automatic update can reset it' }
+            'startup' { $sure = 'medium'; $what = 'Startup item added'; $why = 'The shortcut was made after delivery' }
+            'tasks' { $sure = 'medium'; $what = "Scheduled task added: $($i.value)"; $why = 'The task records this date. Programs add tasks too' }
+            'drives' { $sure = 'medium'; $what = "Drive set up: $($i.value)"; $why = 'The drive seems to have been formatted after delivery. It may be yours or a maker expansion' }
+        }
+        [pscustomobject]@{ sure = $sure; kind = $Kind; date = $i.date.Substring(0, 10); what = $what; why = $why; where = $i.key }
+    }
 }
 
 Export-ModuleMember -Function *

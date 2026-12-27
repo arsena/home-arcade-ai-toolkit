@@ -21,6 +21,7 @@ Then read the one skill that fits:
 | Light guns set up or aimed | `skills/arcade-light-guns/SKILL.md` |
 | Bezels, borders or picture shape fixed | `skills/arcade-bezels/SKILL.md` |
 | High scores saved, restored or compared | `skills/arcade-high-scores/SKILL.md` |
+| To know what was customized or changed | `skills/arcade-audit/SKILL.md` |
 | A vendor update or patch without losing their settings | `skills/arcade-vendor-update/SKILL.md` |
 | To update, install, add or replace something | `skills/arcade-upgrade/SKILL.md` |
 

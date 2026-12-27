@@ -9,12 +9,13 @@ Load `arcade-safety` first. If it isn't available, stay read-only and tell the o
 
 1. Run `Get-ArcadeReport.ps1` with the owner's backup folder. Any section marked `NOT CHECKED` is unknown, not healthy. Say so.
 2. Compare it with the last checkup in `ARCADE-NOTES.md`. A change since then matters more than any single number.
-3. Ask what a PC can't see: strange noises, heat, sticky buttons, a flickering screen, loose cables.
-4. Report in this order, in plain words:
+3. If a starting point was saved, run `Compare-ArcadeBaseline.ps1` and mention anything not explained.
+4. Ask what a PC can't see: strange noises, heat, sticky buttons, a flickering screen, loose cables.
+5. Report in this order, in plain words:
    - **Needs attention now:** damaged files, no backup, new drive errors, repeated crashes.
    - **Keep an eye on:** rising trends, low space on the Windows drive.
    - **Looks fine:** one line.
-5. Recommend one next step, and name the skill for it. Offer to save the summary to the notes.
+6. Recommend one next step, and name the skill for it. Offer to save the summary to the notes.
 
 ## Reading the results
 

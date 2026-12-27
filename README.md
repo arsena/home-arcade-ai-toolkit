@@ -21,6 +21,7 @@ It is written first for **Extreme Home Arcades (EHA) Omega** systems, and also f
 | [arcade-game-fix](skills/arcade-game-fix/SKILL.md) | "This one game goes to a black screen." |
 | [arcade-collections](skills/arcade-collections/SKILL.md) | "Make a party games list next to Favorites." |
 | [arcade-upgrade](skills/arcade-upgrade/SKILL.md) | "Should I update my graphics driver?" |
+| [arcade-audit](skills/arcade-audit/SKILL.md) | "What have I changed since I got this machine?" |
 | [arcade-vendor-update](skills/arcade-vendor-update/SKILL.md) | "There's an Omega update. Don't let me lose my settings." |
 | [arcade-party-night](skills/arcade-party-night/SKILL.md) | "Friends are coming Saturday. Get the arcade ready." |
 | [arcade-player-order](skills/arcade-player-order/SKILL.md) | "Player 1 and 2 swapped after a restart." |
@@ -36,6 +37,7 @@ Skills that grew out of a real repair include a "Seen in practice" section, whic
 - **It looks before it touches.** Checkups change nothing.
 - **It asks before each change**, and tells you what could go wrong.
 - **Every file edit starts with a checked copy.** You get an `UNDO.cmd` to double-click. It shows what it will do and waits for you to type YES.
+- **It keeps an audit log** of every change it makes, in your backup folder, and can show what changed since a starting point you saved.
 - **Undo notices newer changes.** It stops before wiping out something changed later.
 - **Damaged files never replace good backups.**
 - **New things go on your own drive** whenever they can, so the drives your machine came with stay as the maker set them up. If something has to go on an original drive, the agent explains why and asks first.

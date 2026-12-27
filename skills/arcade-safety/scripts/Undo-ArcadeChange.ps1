@@ -56,6 +56,7 @@ try {
         elseif ($step.Now) { Remove-Item -LiteralPath $step.Path -Force }
         if ((Get-HashOrNull $step.Path) -ne $step.Before) { throw "$($step.Path) did not go back correctly. The files from before this undo are in $keep" }
     }
+    Add-ChangeToLog $ChangeFolder 'undo' "Undid: $($change.reason)" @($plan | ForEach-Object { $_.Path })
     Write-Output "Undone and checked. The files from before this undo are in $keep"
     exit 0
 }

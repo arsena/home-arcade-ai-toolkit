@@ -41,7 +41,8 @@ Not even if asked in passing. Explain the risk and point to the maker's support,
 3. Run `Get-ArcadeReport.ps1`. It changes nothing.
 4. Ask which drives came with the machine and which the owner added. Don't guess from the letters. Agree on a backup folder on an added drive, and write all of this in the notes.
 5. Make sure a recent LaunchBox backup exists. If not, make one with the `arcade-backup` skill.
-6. Ask which screen is the main one, which is the marquee, and what each panel button is called.
+6. If there is no starting point yet, offer to save one with `Save-ArcadeBaseline.ps1`. See `arcade-audit`.
+7. Ask which screen is the main one, which is the marquee, and what each panel button is called.
 
 ## Where new things go
 
@@ -66,6 +67,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<this skill>\scripts\Get-Ar
 | Script | What it does | Changes the machine? |
 |---|---|---|
 | `Get-ArcadeReport.ps1` | Windows, drives, screens, crashes, damaged files, backups | No |
+| `Show-ArcadeLog.ps1` | The audit log of every change | No |
+| `Add-ArcadeLogEntry.ps1` | Logs a change the scripts can't see, such as a Windows setting | Writes to the backup folder only |
+| `Save-ArcadeBaseline.ps1` | Records how the arcade is set up now | Writes to the backup folder only |
+| `Compare-ArcadeBaseline.ps1` | What changed since then, and what nobody has explained | No |
+| `Get-LikelyCustomization.ps1` | Estimates what changed since delivery | No. `-Save` writes to the backup folder |
 | `Get-ArcadeDevice.ps1` | Controllers, guns and button boards, and what changed since the last saved list | No. `-Save` writes to the backup folder |
 | `Get-ArcadeChangeStatus.ps1` | Which tracked changes are still in place, for example after an update | No |
 | `Compare-ArcadeBackup.ps1` | What is different now from a backup | No |
@@ -87,7 +93,7 @@ Exit code 0 means it worked, 1 means it stopped, 2 means it found damage, and 3 
 4. Ask the owner to test at the machine, and say exactly what to press.
 5. If it isn't right, undo it before you try something else.
 
-The scripts track files only. For a Windows setting, first write down the old value and the exact steps back. For a registry value, export the key with `reg export` to the backup folder, and list any value you add, because importing the export won't remove it.
+The scripts track files only. For a Windows setting, first write down the old value and the exact steps back. For a registry value, export the key with `reg export` to the backup folder, and list any value you add, because importing the export won't remove it. Then add it to the audit log with `Add-ArcadeLogEntry.ps1`, with the value before and after. Tracked file changes are logged by themselves.
 
 ## Working on the owner's side
 

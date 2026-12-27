@@ -173,6 +173,7 @@ try {
 
     Run 'Backup-LaunchBoxData.ps1' @('-LaunchBox', $lb, '-BackupRoot', $bak2)
     $before = @(Get-ChildItem -LiteralPath (Join-Path $bak2 'LaunchBox-Data') -Directory)[0].FullName
+    $before2 = $before
     Put $settings '<LaunchBox>vendor</LaunchBox>'; Remove-Item -LiteralPath $controllers
     Put (Join-Path (Join-Path $data 'Platforms') 'New [2].xml') '<LaunchBox/>'
     Run 'Compare-ArcadeBackup.ps1' @('-Backup', $before, '-LaunchBox', $lb)
@@ -186,6 +187,72 @@ try {
     Check 'a changed emulator setting is found' ($code -eq 0 -and (Has 'Different now: 1\s') -and (Has 'a.cfg'))
     Run 'Compare-ArcadeBackup.ps1' @('-Backup', $root)
     Check 'a folder that is not a backup is refused' ($code -eq 1)
+
+    '-- audit log'
+    $bak3 = Join-Path $root 'Backups3'
+    $mine = Join-Path $emu 'mine.ini'; $other = Join-Path $emu 'other.ini'; $keep = Join-Path $emu 'keep.ini'
+    foreach ($f in $mine, $other, $keep) { Put $f 'vendor' }
+    Run 'Compare-ArcadeBaseline.ps1' @('-BackupRoot', $bak3)
+    Check 'comparing without a starting point is refused' ($code -eq 1 -and (Has 'No starting point'))
+    Run 'Save-ArcadeBaseline.ps1' @('-LaunchBox', $lb, '-Folder', $emu, '-BackupRoot', $bak3, '-Name', 'as delivered')
+    Check 'a starting point is saved' ($code -eq 0 -and (Has 'Saved a starting point'))
+    Run 'Compare-ArcadeBaseline.ps1' @('-BackupRoot', $bak3)
+    Check 'nothing changed means nothing to explain' ($code -eq 0 -and (Has 'NOT EXPLAINED, ask the owner: 0\s'))
+    Run 'Start-ArcadeChange.ps1' @('-BackupRoot', $bak3, '-Reason', 'Swap punch', '-Path', $mine)
+    $c = ChangeFolder; Put $mine 'mine'
+    Run 'Complete-ArcadeChange.ps1' @('-ChangeFolder', $c)
+    Put $other 'by hand'; Put $settings '<LaunchBox>by hand</LaunchBox>'
+    Put (Join-Path (Join-Path $data 'Platforms') 'Arcade [1].xml') '<LaunchBox><played/></LaunchBox>'
+    Run 'Compare-ArcadeBaseline.ps1' @('-BackupRoot', $bak3)
+    Check 'a toolkit change is explained' ((Has 'mine.ini  <- toolkit change: Swap punch') -and (Has 'Explained: 1\s'))
+    Check 'changes by hand are listed as not explained' ((Has 'NOT EXPLAINED, ask the owner: 2\s') -and (Has 'other.ini') -and (Has 'Settings.xml'))
+    Check 'files that change in play are kept apart' (Has 'normal use, but not certain: 1\s')
+    Run 'Add-ArcadeLogEntry.ps1' @('-BackupRoot', $bak3, '-Kind', 'manual-change', '-What', 'Owner set the volume', '-Where', $other, '-Basis', 'owner confirmed', '-Happened', '2026-01-31')
+    Check 'an entry can be added by hand' ($code -eq 0)
+    Run 'Compare-ArcadeBaseline.ps1' @('-BackupRoot', $bak3)
+    Check 'a logged change is then explained' ((Has 'other.ini  <- logged: Owner set the volume') -and (Has 'NOT EXPLAINED, ask the owner: 1\s'))
+    Run 'Undo-ArcadeChange.ps1' @('-ChangeFolder', $c, '-Apply')
+    Run 'Show-ArcadeLog.ps1' @('-BackupRoot', $bak3)
+    Check 'the log shows the change, the undo and the entry in order' ($code -eq 0 -and $out -match '(?s)\[baseline\].*\[change started\] Swap punch.*\[change\] Swap punch.*\[manual-change\] Owner set.*\[undo\] Undid: Swap punch')
+    Check 'the readable copy matches' ((Text (Join-Path (Join-Path $bak3 'Audit') 'AUDIT-LOG.txt')) -match 'Undid: Swap punch')
+    [IO.File]::AppendAllText((Join-Path (Join-Path $bak3 'Audit') 'audit-log.jsonl'), "{broken`r`n")
+    Run 'Show-ArcadeLog.ps1' @('-BackupRoot', $bak3)
+    Check 'a damaged log line is reported and hides nothing' ($code -eq 0 -and (Has 'could not be read') -and (Has 'Undid: Swap punch'))
+    Run 'Start-ArcadeChange.ps1' @('-BackupRoot', $bak3, '-Reason', 'Move me', '-Path', $keep)
+    $c = ChangeFolder; Put $keep 'mine'
+    $moved = Join-Path $root 'moved'; Move-Item -LiteralPath $c -Destination $moved
+    Run 'Undo-ArcadeChange.ps1' @('-ChangeFolder', $moved, '-Apply')
+    Check 'undo still works when it cannot reach the log, and says so' ($code -eq 0 -and (Text $keep) -eq 'vendor' -and (Has 'not added to the audit log'))
+
+    '-- since delivery'
+    Import-Module (Join-Path $scripts 'ArcadeKit.psm1') -Force
+    function F([string]$Name, [string]$Created, [string]$Modified) { [pscustomobject]@{ key = "C:\A\$Name"; value = $null; created = "$Created 12:00:00"; modified = "$Modified 12:00:00" } }
+    $arrived = [datetime]'2026-02-01'
+    $sample = @((F 'shipped.ini' '2026-01-05' '2026-01-05'), (F 'arrival-day.ini' '2026-02-01' '2026-02-01'), (F 'edited.ini' '2026-01-05' '2026-03-01'),
+        (F 'copied.ini' '2026-03-02' '2025-01-01'), (F 'made.ini' '2026-03-03' '2026-03-03'), (F 'cfg\played.cfg' '2026-01-05' '2026-03-04'))
+    $sample += 1..30 | ForEach-Object { F "update$_.ini" '2026-04-01' '2026-04-01' }
+    $found = @(Get-FileEvidence $sample $arrived)
+    $by = @{}; foreach ($x in $found) { $by[($x.where -replace '^.*\\', '')] = $x.sure }
+    $script:out = ($found | Out-String)
+    Check 'files from before or on the delivery day are not listed' (-not $by.ContainsKey('shipped.ini') -and -not $by.ContainsKey('arrival-day.ini'))
+    Check 'edited and new files are medium evidence' ($by['edited.ini'] -eq 'medium' -and $by['made.ini'] -eq 'medium')
+    Check 'copied and often rewritten files are weak evidence' ($by['copied.ini'] -eq 'weak' -and $by['played.cfg'] -eq 'weak')
+    Check 'a big batch becomes one weak finding' ($found.Count -eq 5 -and @($found | Where-Object { $_.what -match '^30 files' -and $_.sure -eq 'weak' }).Count -eq 1)
+    $programs = @([pscustomobject]@{ key = 'Old'; value = '1'; date = '2026-01-01 00:00:00' }, [pscustomobject]@{ key = 'New'; value = '2'; date = '2026-05-01 00:00:00' }, [pscustomobject]@{ key = 'Undated'; value = '3'; date = $null })
+    $found = @(Get-DatedEvidence $programs 'programs' $arrived)
+    Check 'only programs dated after delivery are listed' ($found.Count -eq 1 -and $found[0].where -eq 'New')
+    Run 'Get-LikelyCustomization.ps1' @('-LaunchBox', $lb, '-Folder', $emu)
+    Check 'without a date it helps the owner find one' ($code -eq 0 -and (Has 'When did the arcade arrive'))
+    Run 'Get-LikelyCustomization.ps1' @('-LaunchBox', $lb, '-DeliveredOn', '31/01/2026')
+    Check 'an unclear date is refused' ($code -eq 1 -and (Has 'yyyy-MM-dd'))
+    $oldData = Join-Path $before2 'files'
+    Run 'Get-LikelyCustomization.ps1' @('-LaunchBox', $lb, '-Folder', $emu, '-DeliveredOn', '2020-01-01', '-OldData', $oldData, '-BackupRoot', $bak3, '-Save')
+    $csv = @(Get-ChildItem -LiteralPath (Join-Path $bak3 'Audit') -Filter 'since-delivery_*.csv')
+    Check 'an old copy gives strong evidence, and the list is saved' ($code -eq 0 -and (Has 'Evidence is strong: [1-9]') -and (Has 'Settings.xml') -and $csv.Count -eq 1)
+    if ($env:OS -eq 'Windows_NT') {
+        $script:out
+        Check 'Windows parts were all read' (-not (Has 'NOT CHECKED: (startup|tasks|programs|drives|settings)'))
+    }
 
     '-- devices'
     Import-Module (Join-Path $scripts 'ArcadeKit.psm1') -Force
